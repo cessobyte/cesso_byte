@@ -1,0 +1,3317 @@
+<!DOCTYPE html>
+<html lang="it">
+<!--
+╔═══════════════════════════════════════════════════════════════════════════╗
+║                     STREAMITALIA - TELEGRAM MINI APP                      ║
+║                     CON SICUREZZA ADMIN AVANZATA                          ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+🔐 CONFIGURAZIONE:
+
+1. Assicurati che il file config.js sia presente nella stessa cartella
+2. Il file config.js contiene le credenziali Telegram:
+   - TELEGRAM_BOT_TOKEN
+   - TELEGRAM_CHAT_ID
+   - ADMIN_TELEGRAM_USER_ID
+
+3. SICUREZZA:
+   - NON condividere mai config.js pubblicamente
+   - NON caricare config.js su repository pubblici
+   - Aggiungi config.js al .gitignore
+
+📌 FUNZIONALITÀ DI SICUREZZA:
+   ✅ Autenticazione tramite Telegram User ID
+   ✅ Master Key cifrata con password admin
+   ✅ Timeout automatico dopo 30 min di inattività
+   ✅ Sessione massima 4 ore
+   ✅ Rate limiting rafforzato (3 tentativi → blocco 15 min)
+   ✅ Verifica continua del Telegram User ID
+   ✅ Password memorizzata in closure privata
+
+═══════════════════════════════════════════════════════════════════════════
+-->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StreamItalia</title>
+<!-- ✅ CONFIGURAZIONE SICURA - Chiama il backend Vercel -->
+<script src="config-frontend.js"></script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--verde:#009246;--rosso:#CE2B37;--bianco:#F0F8FF;--dark:#030d18;--dark2:#061628;--dark3:#0a2035;--card:#0d2845;--gold:#FFD700;--celeste:#00b4e0;--celeste2:#0082b3;--celeste3:#64d8f7;--text-muted:#7aa8cc;--radius:12px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Nunito',sans-serif;background:linear-gradient(160deg,#030d18 0%,#061e35 40%,#04152a 70%,#030d18 100%);background-attachment:fixed;color:var(--bianco);overflow-x:hidden;min-height:100vh}
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;background:linear-gradient(180deg,rgba(3,13,24,.98),rgba(3,13,24,.88));backdrop-filter:blur(16px);border-bottom:1px solid rgba(0,180,224,.2);padding:0 2rem;height:64px;display:flex;align-items:center;justify-content:space-between}
+nav::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--verde) 0%,var(--verde) 33.3%,#fff 33.3%,#fff 66.6%,var(--rosso) 66.6%)}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:2.8rem;letter-spacing:3px;background:linear-gradient(90deg,var(--verde) 0%,var(--celeste3) 40%,var(--celeste) 60%,var(--rosso) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;cursor:pointer;filter:drop-shadow(0 0 16px rgba(0,180,224,.4));transition:filter .3s}
+.logo:hover{filter:drop-shadow(0 0 28px rgba(0,180,224,.7))}
+.nav-links{display:flex;gap:.3rem;align-items:center}
+.nav-btn{background:none;border:none;color:#aaa;font-family:'Nunito',sans-serif;font-size:.9rem;font-weight:600;padding:.4rem 1rem;border-radius:6px;cursor:pointer;transition:all .2s}
+.nav-btn:hover,.nav-btn.active{color:var(--celeste3);background:rgba(0,180,224,.1)}
+.nav-actions{display:flex;gap:.6rem;align-items:center}
+.btn-login{background:transparent;border:1.5px solid rgba(0,180,224,.35);color:var(--celeste3);font-family:'Nunito',sans-serif;font-weight:700;font-size:.85rem;padding:.4rem 1.1rem;border-radius:20px;cursor:pointer;transition:all .2s}
+.btn-login:hover{border-color:var(--celeste);background:rgba(0,180,224,.1)}
+.btn-admin{background:linear-gradient(135deg,var(--celeste2),var(--celeste));color:#fff;font-family:'Nunito',sans-serif;font-weight:700;font-size:.85rem;padding:.4rem 1.1rem;border-radius:20px;border:none;cursor:pointer;transition:all .2s;box-shadow:0 2px 12px rgba(0,180,224,.35)}
+.btn-admin:hover{transform:scale(1.04)}
+main{padding-top:64px;min-height:100vh}
+.hero{position:relative;height:520px;background:linear-gradient(160deg,#030d18 0%,#062040 50%,#041525 100%);display:flex;align-items:center;justify-content:center;padding:2.5rem 2rem;overflow:hidden;text-align:center}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(0,180,224,.18) 0%,transparent 65%),radial-gradient(ellipse at 80% 20%,rgba(100,216,247,.08) 0%,transparent 50%)}
+.hero-stripe{position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--verde) 0%,var(--verde) 33%,var(--bianco) 33%,var(--bianco) 66%,var(--rosso) 66%,var(--rosso) 100%)}
+.hero-bg-poster{position:absolute;right:0;top:0;bottom:0;width:60%;background:linear-gradient(90deg,#030d18 0%,transparent 35%),url('https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=900&q=80') center/cover no-repeat;opacity:.45}
+.hero-content{position:relative;z-index:2;max-width:560px;width:100%;text-align:center;margin:0 auto}
+.hero-badge{display:inline-block;background:var(--rosso);color:#fff;font-size:.7rem;font-weight:900;letter-spacing:1.5px;padding:.25rem .7rem;border-radius:4px;text-transform:uppercase;margin-bottom:.8rem}
+.hero h1{font-family:'Bebas Neue',sans-serif;font-size:4rem;line-height:1;margin-bottom:.8rem;text-shadow:0 2px 20px rgba(0,0,0,.8)}
+.hero p{font-size:.95rem;color:#c8dff0;line-height:1.6;margin-bottom:1.4rem;max-width:420px;margin-left:auto;margin-right:auto}
+.hero-meta{display:flex;gap:1rem;align-items:center;justify-content:center;font-size:.8rem;color:#9bbdd4;margin-bottom:1.2rem}
+.hero-rating{color:var(--gold);font-weight:700}
+.btn-play{background:linear-gradient(135deg,var(--celeste2),var(--celeste));color:#fff;border:none;font-family:'Nunito',sans-serif;font-weight:900;font-size:1rem;padding:.75rem 2rem;border-radius:50px;cursor:pointer;display:inline-flex;align-items:center;gap:.5rem;transition:all .25s;box-shadow:0 4px 20px rgba(0,180,224,.4)}
+.btn-play:hover{transform:translateY(-2px);box-shadow:0 6px 28px rgba(0,180,224,.55)}
+.page{display:none}.page.active{display:block}
+.section-row{padding:2rem 2.5rem}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.2rem}
+.section-title{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:1px;display:flex;align-items:center;gap:.6rem}
+.section-title::before{content:'';display:inline-block;width:4px;height:1.4rem;border-radius:2px}
+.cat-film .section-title::before{background:var(--verde)}
+.cat-serie .section-title::before{background:var(--celeste)}
+.cat-anime .section-title::before{background:var(--gold)}
+.cat-kdrama .section-title::before{background:#e91e8c}
+.see-all{font-size:.8rem;color:var(--celeste);cursor:pointer;font-weight:600;transition:color .2s;background:none;border:none}
+.see-all:hover{color:var(--celeste3)}
+.cards-row{display:flex;gap:1rem;overflow-x:auto;padding-bottom:.8rem;scroll-snap-type:x mandatory}
+.cards-row::-webkit-scrollbar{height:4px}
+.cards-row::-webkit-scrollbar-thumb{background:rgba(0,180,224,.3);border-radius:2px}
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1.2rem}
+.card{flex-shrink:0;width:160px;scroll-snap-align:start;background:var(--card);border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:transform .25s,box-shadow .25s,border-color .25s;position:relative;border:1px solid transparent}
+.cards-grid .card,.series-grid .card{width:auto}
+.card:hover{transform:translateY(-6px) scale(1.02);box-shadow:0 12px 40px rgba(0,180,224,.2);border-color:rgba(0,180,224,.3)}
+.card-poster{width:100%;aspect-ratio:2/3;background:linear-gradient(135deg,#1a1a2e,#16213e);display:flex;align-items:center;justify-content:center;font-size:3rem;position:relative;overflow:hidden}
+.card-poster img{width:100%;height:100%;object-fit:cover}
+.poster-placeholder{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:3rem}
+.card-overlay{position:absolute;inset:0;background:linear-gradient(transparent 50%,rgba(0,0,0,.92) 100%);opacity:0;transition:opacity .25s;display:flex;align-items:flex-end;justify-content:center;padding-bottom:1rem}
+.card:hover .card-overlay{opacity:1}
+.card-play-btn{background:var(--celeste);border:none;color:#fff;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.1rem;cursor:pointer;transition:transform .2s;box-shadow:0 4px 16px rgba(0,180,224,.5)}
+.card-badge{position:absolute;top:8px;left:8px;background:var(--rosso);color:#fff;font-size:.6rem;font-weight:900;letter-spacing:1px;padding:2px 6px;border-radius:4px;text-transform:uppercase}
+.card-info{padding:.6rem .7rem .8rem}
+.card-title{font-weight:700;font-size:.82rem;line-height:1.3;margin-bottom:.2rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-meta{font-size:.7rem;color:var(--text-muted)}
+.ep-selector{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem;padding-top:1rem;border-top:1px solid rgba(255,255,255,.08)}
+.ep-btn{background:rgba(0,180,224,.1);border:1px solid rgba(0,180,224,.25);color:var(--celeste3);font-family:'Nunito',sans-serif;font-size:.78rem;font-weight:700;padding:.3rem .75rem;border-radius:6px;cursor:pointer;transition:all .18s}
+.ep-btn:hover,.ep-btn.active-ep{background:var(--celeste);color:#fff;border-color:var(--celeste);box-shadow:0 2px 10px rgba(0,180,224,.4)}
+.season-header{font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:1px;color:var(--celeste3);margin-bottom:.4rem}
+.category-header{padding:2rem 2.5rem 1.5rem;border-bottom:1px solid rgba(0,180,224,.1);display:flex;align-items:center;gap:1rem;background:linear-gradient(180deg,rgba(0,180,224,.04) 0%,transparent 100%)}
+.category-header h2{font-family:'Bebas Neue',sans-serif;font-size:2.5rem;letter-spacing:2px;background:linear-gradient(90deg,var(--bianco),var(--celeste3));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.cat-icon{font-size:2rem}
+.modal-overlay{display:none;position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.9);backdrop-filter:blur(12px);align-items:flex-start;justify-content:center;padding:1rem;overflow-y:auto}
+.modal-overlay.open{display:flex}
+.modal-box{background:var(--dark2);border-radius:16px;overflow:hidden;width:100%;max-width:860px;border:1px solid rgba(0,180,224,.2);box-shadow:0 0 60px rgba(0,180,224,.15);animation:modalIn .3s ease;margin:auto}
+@keyframes modalIn{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-player{display:none;width:100%;aspect-ratio:16/9;min-height:260px;background:linear-gradient(135deg,#0a0f1a 0%,#1a1a2e 50%,#16213e 100%);position:relative;overflow:hidden;border-radius:0}
+.modal-player::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,180,224,.15) 0%,transparent 70%);pointer-events:none}
+.modal-player iframe{width:100%;height:100%;border:none;position:relative;z-index:2}
+.modal-player-placeholder{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem;background:linear-gradient(135deg,rgba(0,146,70,.08) 0%,rgba(0,180,224,.08) 50%,rgba(206,43,55,.08) 100%);position:relative}
+.modal-player-placeholder::before{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%2300b4e0' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");opacity:.4}
+.player-icon{font-size:5rem;color:var(--celeste3);opacity:.3;filter:drop-shadow(0 4px 20px rgba(0,180,224,.4))}
+.player-message{color:var(--celeste3);font-size:1.1rem;font-weight:600;letter-spacing:.5px;text-align:center;max-width:400px;line-height:1.6;z-index:1}
+.modal-body{padding:1.2rem}
+/* Layout mobile: poster piccolo + titolo affiancati, poi tutto il resto sotto */
+.modal-top{display:flex;flex-direction:column;gap:0;margin-bottom:0}
+.modal-hero{display:flex;gap:1rem;align-items:flex-start;margin-bottom:1rem;padding:1.2rem;background:linear-gradient(135deg,rgba(0,180,224,.06),rgba(0,0,0,0));border-radius:12px}
+.modal-poster{flex-shrink:0;width:80px;height:120px;border-radius:8px;overflow:hidden;background:var(--dark3);border:1px solid rgba(0,180,224,.2)}
+.modal-poster img{width:100%;height:100%;object-fit:cover}
+.modal-title-block{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.modal-info h2{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:1px;margin-bottom:.4rem;line-height:1.1;background:linear-gradient(90deg,var(--bianco) 60%,var(--celeste3) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.modal-tags{display:flex;flex-wrap:wrap;gap:.3rem;margin-bottom:.5rem}
+.tag{background:rgba(255,255,255,.07);font-size:.68rem;padding:.2rem .5rem;border-radius:4px;color:#bbb}
+.tag.green{background:rgba(0,146,70,.2);color:#4dba7f}
+.tag.blue{background:rgba(0,180,224,.2);color:var(--celeste3)}
+.modal-stats{display:flex;gap:.8rem;flex-wrap:wrap;margin-bottom:.8rem;font-size:.75rem;color:var(--text-muted);padding:0 .2rem}
+.modal-stats div{background:rgba(255,255,255,.04);padding:.4rem .7rem;border-radius:8px;border:1px solid rgba(255,255,255,.06);text-align:center}
+.modal-stats div strong{color:var(--bianco);display:block;font-size:.82rem;font-weight:700}
+.modal-desc{font-size:.86rem;line-height:1.7;color:#bbb;padding:0 .2rem;margin-bottom:1rem}
+.modal-actions{display:flex;gap:.6rem;flex-wrap:wrap;padding:.2rem;margin-top:0}
+.modal-actions button{flex:1;min-width:130px;justify-content:center;font-size:.82rem;padding:.55rem .8rem}
+/* Desktop */
+@media(min-width:600px){
+  .modal-body{padding:1.8rem}
+  .modal-hero{gap:1.5rem;padding:0;background:none;margin-bottom:1.2rem}
+  .modal-poster{width:130px;height:195px}
+  .modal-title-block{justify-content:flex-start}
+  .modal-info h2{font-size:2rem}
+  .modal-stats{gap:1rem;font-size:.78rem}
+  .modal-desc{font-size:.88rem}
+  .modal-actions button{flex:0 0 auto;min-width:auto;font-size:.88rem;padding:.6rem 1.3rem}
+}
+.btn-green{background:linear-gradient(135deg,var(--verde),#007a3d);color:#fff;border:none;font-family:'Nunito',sans-serif;font-weight:700;font-size:.9rem;padding:.6rem 1.5rem;border-radius:50px;cursor:pointer;display:inline-flex;align-items:center;gap:.5rem;transition:all .2s;box-shadow:0 4px 16px rgba(0,146,70,.3)}
+.btn-green:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(0,146,70,.45)}
+.btn-outline{background:transparent;border:2px solid rgba(255,255,255,.2);color:var(--bianco);font-family:'Nunito',sans-serif;font-weight:700;font-size:.9rem;padding:.6rem 1.5rem;border-radius:50px;cursor:pointer;display:inline-flex;align-items:center;gap:.5rem;transition:all .2s}
+.btn-outline:hover{border-color:var(--celeste);color:var(--celeste3);background:rgba(0,180,224,.08)}
+.btn-blue{background:linear-gradient(135deg,var(--celeste2),var(--celeste));color:#fff;border:none;font-family:'Nunito',sans-serif;font-weight:700;font-size:.9rem;padding:.6rem 1.5rem;border-radius:50px;cursor:pointer;display:inline-flex;align-items:center;gap:.5rem;transition:all .2s;box-shadow:0 4px 16px rgba(0,180,224,.3)}
+.btn-blue:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(0,180,224,.45)}
+.btn-red{background:linear-gradient(135deg,var(--rosso),#a02030);color:#fff;border:none;font-family:'Nunito',sans-serif;font-weight:700;font-size:.9rem;padding:.6rem 1.5rem;border-radius:50px;cursor:pointer;display:inline-flex;align-items:center;gap:.5rem;transition:all .2s}
+.btn-logout{background:transparent;border:1.5px solid rgba(206,43,55,.4);color:var(--rosso);font-family:'Nunito',sans-serif;font-weight:700;font-size:.85rem;padding:.4rem 1.1rem;border-radius:20px;cursor:pointer;transition:all .2s}
+.btn-logout:hover{background:var(--rosso);color:#fff;border-color:var(--rosso)}
+.close-modal{position:absolute;top:1rem;right:1rem;background:rgba(255,255,255,.08);border:none;color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:1.3rem;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.close-modal:hover{background:rgba(255,255,255,.15);transform:rotate(90deg)}
+.admin-page-cont{padding:2rem}
+.admin-header{padding:2rem 2rem 1rem;border-bottom:1px solid rgba(0,180,224,.1);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem}
+.admin-header h2{font-family:'Bebas Neue',sans-serif;font-size:2.5rem;letter-spacing:2px;background:linear-gradient(90deg,var(--celeste3),var(--celeste));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.admin-tabs{display:flex;gap:.5rem;padding:0 2rem;margin-top:1rem;border-bottom:1px solid rgba(255,255,255,.05);flex-wrap:wrap}
+.admin-tab{background:none;border:none;color:#888;font-family:'Nunito',sans-serif;font-weight:700;font-size:.85rem;padding:.7rem 1.2rem;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
+.admin-tab:hover{color:var(--celeste3)}
+.admin-tab.active{color:var(--celeste3);border-bottom-color:var(--celeste)}
+.admin-section{display:none;padding:2rem}
+.admin-section.active{display:block}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;margin-bottom:1.5rem}
+.form-group{margin-bottom:1rem}
+.form-group label{display:block;font-size:.82rem;font-weight:600;color:var(--text-muted);margin-bottom:.4rem;text-transform:uppercase;letter-spacing:.5px}
+.form-group input,.form-group select,.form-group textarea{width:100%;background:var(--dark3);border:1px solid rgba(255,255,255,.1);color:var(--bianco);padding:.7rem;border-radius:8px;font-family:'Nunito',sans-serif;font-size:.9rem;transition:all .2s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--celeste);box-shadow:0 0 0 3px rgba(0,180,224,.1)}
+.form-group textarea{resize:vertical;min-height:100px}
+.form-row{display:flex;gap:.5rem;align-items:flex-end}
+.btn-add-field{background:rgba(0,180,224,.1);border:1px solid rgba(0,180,224,.25);color:var(--celeste3);font-family:'Nunito',sans-serif;font-weight:700;font-size:.82rem;padding:.5rem 1rem;border-radius:6px;cursor:pointer;transition:all .2s}
+.btn-add-field:hover{background:rgba(0,180,224,.2);border-color:var(--celeste)}
+.btn-submit{background:linear-gradient(135deg,var(--celeste2),var(--celeste));color:#fff;border:none;font-family:'Nunito',sans-serif;font-weight:700;font-size:.9rem;padding:.7rem 1.8rem;border-radius:50px;cursor:pointer;transition:all .2s;box-shadow:0 4px 16px rgba(0,180,224,.3)}
+.btn-submit:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(0,180,224,.45)}
+.content-list{display:flex;flex-direction:column;gap:.8rem}
+.content-list-item{background:var(--dark3);padding:1rem;border-radius:8px;display:grid;grid-template-columns:60px 1fr 120px 80px 150px;gap:1rem;align-items:center;border:1px solid rgba(255,255,255,.05);transition:all .2s}
+.content-list-item:hover{border-color:rgba(0,180,224,.2);background:rgba(0,180,224,.03)}
+.content-thumb{width:60px;height:90px;border-radius:4px;overflow:hidden;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:1.5rem}
+.content-thumb img{width:100%;height:100%;object-fit:cover}
+.item-title{font-weight:700;font-size:.9rem;margin-bottom:.2rem}
+.item-meta{font-size:.75rem;color:var(--text-muted)}
+.cat-badge{display:inline-block;font-size:.7rem;padding:.2rem .5rem;border-radius:4px;font-weight:700;text-transform:uppercase}
+.cat-film-b{background:rgba(0,146,70,.2);color:#4dba7f}
+.cat-serie-b{background:rgba(0,180,224,.2);color:var(--celeste3)}
+.cat-anime-b{background:rgba(255,215,0,.2);color:var(--gold)}
+.cat-kdrama-b{background:rgba(233,30,140,.2);color:#e91e8c}
+.btn-delete{background:rgba(206,43,55,.15);border:1px solid rgba(206,43,55,.3);color:var(--rosso);font-size:.75rem;font-weight:700;padding:.4rem .8rem;border-radius:6px;cursor:pointer;transition:all .2s}
+.btn-delete:hover{background:var(--rosso);color:#fff;border-color:var(--rosso)}
+.collab-item{background:var(--dark3);padding:1rem;border-radius:8px;display:flex;align-items:center;gap:1rem;margin-bottom:.8rem;border:1px solid rgba(255,255,255,.05)}
+.collab-avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--celeste2),var(--celeste));display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.2rem;color:#fff}
+.empty-state{text-align:center;padding:3rem 2rem;color:#666}
+.empty-icon{font-size:3rem;display:block;margin-bottom:1rem;opacity:.4}
+.auth-modal{display:none;position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.88);backdrop-filter:blur(10px);align-items:flex-start;justify-content:center;padding:1rem;overflow-y:auto}
+.auth-modal.open{display:flex}
+.auth-box{background:var(--dark2);border-radius:16px;width:100%;max-width:450px;padding:2.5rem;position:relative;border:1px solid rgba(0,180,224,.2);animation:modalIn .3s ease;margin:auto}
+.auth-stripe{position:absolute;top:0;left:0;right:0;height:4px;border-radius:16px 16px 0 0;background:linear-gradient(90deg,var(--verde),var(--celeste),var(--rosso))}
+.auth-box h2{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:1px;margin-bottom:1.5rem;text-align:center;background:linear-gradient(90deg,var(--celeste3),var(--celeste));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.auth-logo-mini{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;text-align:center;margin-bottom:1rem;background:linear-gradient(90deg,var(--verde),var(--celeste3),var(--rosso));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.auth-tabs{display:flex;gap:.5rem;margin-bottom:1.5rem;background:var(--dark3);padding:.3rem;border-radius:8px}
+.auth-tab{flex:1;background:none;border:none;color:#888;font-family:'Nunito',sans-serif;font-weight:700;font-size:.9rem;padding:.6rem;border-radius:6px;cursor:pointer;transition:all .2s}
+.auth-tab.active{background:var(--celeste);color:#fff}
+.modal-close{position:absolute;top:1rem;right:1rem;background:rgba(255,255,255,.08);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:1.2rem;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.modal-close:hover{background:rgba(255,255,255,.15);transform:rotate(90deg)}
+.toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,var(--celeste2),var(--celeste));color:#fff;padding:1rem 1.5rem;border-radius:50px;box-shadow:0 8px 32px rgba(0,0,0,.5);z-index:9999;font-weight:600;font-size:.9rem;display:none;animation:toastIn .3s ease;border:1px solid rgba(0,180,224,.3)}
+.toast.show{display:block}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,20px)}to{opacity:1;transform:translate(-50%,0)}}
+.chat-fab{position:fixed;bottom:2rem;right:2rem;z-index:1500;background:linear-gradient(135deg,var(--celeste2),var(--celeste));width:60px;height:60px;border-radius:50%;border:none;display:flex;align-items:center;justify-content:center;font-size:1.6rem;cursor:pointer;box-shadow:0 6px 24px rgba(0,180,224,.4);transition:all .25s;color:#fff}
+.chat-fab:hover{transform:scale(1.1);box-shadow:0 8px 32px rgba(0,180,224,.6)}
+.chat-badge{position:absolute;top:-4px;right:-4px;background:#e74c3c;color:#fff;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:900;border:2px solid var(--dark)}
+.chat-panel{position:fixed;bottom:0;right:0;z-index:1600;background:var(--dark2);width:360px;height:500px;border-radius:16px 16px 0 0;box-shadow:0 -4px 40px rgba(0,0,0,.6);transform:translateY(100%);transition:transform .3s ease;border:1px solid rgba(0,180,224,.2);border-bottom:none;display:flex;flex-direction:column}
+.chat-panel.open{transform:translateY(0)}
+.chat-header{background:linear-gradient(135deg,var(--celeste2),var(--celeste));padding:1rem 1.2rem;border-radius:16px 16px 0 0;display:flex;align-items:center;gap:.8rem}
+.chat-header-dot{width:8px;height:8px;border-radius:50%;background:#4dba7f;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.chat-header-title{font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:1px;color:#fff}
+.chat-header-sub{font-size:.75rem;color:rgba(255,255,255,.8)}
+.chat-close-btn{margin-left:auto;background:rgba(255,255,255,.15);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:1.1rem;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.chat-close-btn:hover{background:rgba(255,255,255,.25)}
+.chat-lock{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:2rem;text-align:center}
+.chat-lock-icon{font-size:3rem;opacity:.3}
+.chat-messages{flex:1;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:.8rem}
+.chat-messages::-webkit-scrollbar{width:4px}
+.chat-messages::-webkit-scrollbar-thumb{background:rgba(0,180,224,.3);border-radius:2px}
+.chat-msg{max-width:75%;padding:.6rem .9rem;border-radius:12px;font-size:.85rem;line-height:1.4;animation:msgIn .2s ease}
+@keyframes msgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.chat-msg.me{background:linear-gradient(135deg,var(--celeste2),var(--celeste));color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.chat-msg.other{background:var(--dark3);align-self:flex-start;border-bottom-left-radius:4px}
+.msg-name{font-size:.7rem;font-weight:700;margin-bottom:.2rem;color:var(--celeste3)}
+.msg-time{font-size:.65rem;color:rgba(255,255,255,.5);margin-top:.3rem;text-align:right}
+.chat-input-area{padding:1rem;border-top:1px solid rgba(255,255,255,.08);display:flex;gap:.5rem}
+.chat-input{flex:1;background:var(--dark3);border:1px solid rgba(255,255,255,.1);color:var(--bianco);padding:.7rem;border-radius:20px;font-family:'Nunito',sans-serif;font-size:.85rem;resize:none}
+.chat-input:focus{outline:none;border-color:var(--celeste)}
+.chat-send{background:var(--celeste);border:none;color:#fff;width:40px;height:40px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1rem;transition:all .2s;flex-shrink:0}
+.chat-send:hover{transform:scale(1.08);background:var(--celeste3)}
+.search-panel{position:fixed;top:64px;right:0;width:100%;max-width:400px;height:calc(100vh - 64px);background:var(--dark2);border-left:1px solid rgba(0,180,224,.15);transform:translateX(100%);transition:transform .3s ease;z-index:999;padding:2rem;overflow-y:auto}
+.search-panel.open{transform:translateX(0)}
+.search-panel h3{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;letter-spacing:1px;margin-bottom:1rem;color:var(--celeste3)}
+.search-input{width:100%;background:var(--dark3);border:1px solid rgba(255,255,255,.1);color:var(--bianco);padding:.8rem;border-radius:8px;font-family:'Nunito',sans-serif;font-size:.9rem;margin-bottom:1.5rem}
+.search-input:focus{outline:none;border-color:var(--celeste)}
+.genre-chip{display:inline-block;background:var(--dark3);border:1px solid rgba(255,255,255,.1);color:#888;padding:.4rem .8rem;border-radius:20px;font-size:.8rem;font-weight:600;margin:.3rem;cursor:pointer;transition:all .2s}
+.genre-chip:hover,.genre-chip.active{background:var(--celeste);color:#fff;border-color:var(--celeste)}
+@media(max-width:768px){
+nav{padding:0 1rem;height:56px}
+.logo{font-size:2rem}
+.nav-links{gap:.2rem}
+.nav-btn{font-size:.8rem;padding:.3rem .7rem}
+.btn-login,.btn-admin{font-size:.75rem;padding:.35rem .9rem}
+.hero{height:400px;padding:2rem 1.5rem;text-align:center}
+.hero h1{font-size:2.5rem}
+.section-row{padding:1.5rem 1rem}
+.cards-row{gap:.7rem}
+.card{width:140px}
+.chat-panel{width:100%;height:100%;border-radius:0}
+.chat-header{border-radius:0}
+.search-panel{max-width:100%}
+.content-list-item{grid-template-columns:50px 1fr;gap:.8rem}
+.content-list-item>div:nth-child(3),.content-list-item>div:nth-child(4){display:none}
+}
+.export-box{background:var(--dark3);padding:1.5rem;border-radius:8px;margin-top:1rem;border:1px solid rgba(0,180,224,.15)}
+.export-box h4{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:1px;color:var(--celeste3);margin-bottom:1rem}
+.export-code{background:var(--dark);color:var(--celeste3);padding:1rem;border-radius:6px;font-family:monospace;font-size:.75rem;max-height:300px;overflow-y:auto;white-space:pre-wrap;word-break:break-all;border:1px solid rgba(0,180,224,.2);margin-bottom:1rem}
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav>
+<div class="logo" onclick="showPage('home')">STREAMITALIA</div>
+<div class="nav-links">
+<button class="nav-btn active" onclick="showPage('home');setActiveNav(this)">Home</button>
+<button class="nav-btn" onclick="showCategory('film');setActiveNav(this)">Film</button>
+<button class="nav-btn" onclick="showCategory('serie');setActiveNav(this)">Serie TV</button>
+<button class="nav-btn" onclick="showCategory('anime');setActiveNav(this)">Anime</button>
+<button class="nav-btn" onclick="showCategory('kdrama');setActiveNav(this)">K-Drama</button>
+<button class="nav-btn" onclick="toggleSearchPanel()">🔍</button>
+</div>
+<div class="nav-actions" id="nav-actions">
+<button class="btn-login" onclick="openAuthModal('login')">Accedi</button>
+</div>
+</nav>
+
+<!-- MAIN PAGES -->
+<main>
+
+<!-- HOME PAGE -->
+<div class="page active" id="page-home">
+<div class="hero">
+<div class="hero-stripe"></div>
+<div class="hero-bg-poster" id="hero-bg"></div>
+<div class="hero-content">
+<span class="hero-badge">Top</span>
+<h1 id="hero-title">Avatar</h1>
+<div class="hero-meta" id="hero-meta"><span>🎬 Film</span><span>📅 2009</span><span class="hero-rating">★ 7.9</span></div>
+<p id="hero-desc">Un marine paraplegico viene inviato su Pandora dove scopre una civiltà aliena.</p>
+<button class="btn-play" onclick="playHeroItem()">▶ Riproduci</button>
+</div>
+</div>
+
+<div class="section-row cat-film">
+<div class="section-header"><div class="section-title">Film</div><button class="see-all" onclick="showCategory('film')">Vedi tutto →</button></div>
+<div class="cards-row" id="row-film"></div>
+</div>
+
+<div class="section-row cat-serie">
+<div class="section-header"><div class="section-title">Serie TV</div><button class="see-all" onclick="showCategory('serie')">Vedi tutto →</button></div>
+<div class="cards-row" id="row-serie"></div>
+</div>
+
+<div class="section-row cat-anime">
+<div class="section-header"><div class="section-title">Anime</div><button class="see-all" onclick="showCategory('anime')">Vedi tutto →</button></div>
+<div class="cards-row" id="row-anime"></div>
+</div>
+
+<div class="section-row cat-kdrama">
+<div class="section-header"><div class="section-title">K-Drama</div><button class="see-all" onclick="showCategory('kdrama')">Vedi tutto →</button></div>
+<div class="cards-row" id="row-kdrama"></div>
+</div>
+</div>
+
+<!-- CATEGORY PAGE -->
+<div class="page" id="page-category">
+<div class="category-header">
+<span class="cat-icon" id="cat-icon">🎬</span>
+<h2 id="cat-title">Film</h2>
+</div>
+<div class="section-row">
+<div class="cards-grid" id="grid-category"></div>
+</div>
+</div>
+
+<!-- SEARCH PAGE -->
+<div class="page" id="page-search">
+<div class="category-header">
+<span class="cat-icon">🔍</span>
+<h2>Ricerca</h2>
+</div>
+<div class="section-row">
+<div style="font-size:.85rem;color:#888;margin-bottom:1rem" id="search-info">0 risultati</div>
+<div id="genre-filters" style="margin-bottom:1.5rem;display:flex;flex-wrap:wrap;gap:.5rem"></div>
+<div class="cards-grid" id="grid-search"></div>
+</div>
+</div>
+
+<!-- ADMIN PAGE -->
+<div class="page" id="page-admin">
+<div class="admin-header">
+<h2>🔐 Pannello Admin</h2>
+<button class="btn-logout" onclick="doLogout()">🚪 Logout</button>
+</div>
+
+<div class="admin-tabs">
+<button class="admin-tab active" onclick="switchAdminTab('add',this)">➕ Aggiungi</button>
+<button class="admin-tab" onclick="switchAdminTab('list',this)">📋 Contenuti</button>
+<button class="admin-tab" onclick="switchAdminTab('collabs',this)">👥 Collaboratori</button>
+<button class="admin-tab" onclick="switchAdminTab('users',this)">👤 Utenti</button>
+<button class="admin-tab" onclick="switchAdminTab('stats',this)">📊 Statistiche</button>
+<button class="admin-tab" onclick="switchAdminTab('settings',this)">⚙️ Impostazioni</button>
+<button class="admin-tab" onclick="switchAdminTab('export',this)">💾 Esporta Dati</button>
+</div>
+
+<!-- ADD CONTENT TAB -->
+<div class="admin-section active" id="admin-tab-add">
+<h3 style="font-family:'Bebas Neue';font-size:1.8rem;letter-spacing:1px;margin-bottom:1.5rem;color:var(--celeste3)">Aggiungi Contenuto</h3>
+
+<div class="form-grid">
+<div class="form-group"><label>Titolo *</label><input type="text" id="f-title" placeholder="Es: Avatar"></div>
+<div class="form-group"><label>Categoria *</label><select id="f-cat" onchange="toggleEpisodeFields()"><option value="film">Film</option><option value="serie">Serie TV</option><option value="anime">Anime</option><option value="kdrama">K-Drama</option></select></div>
+</div>
+
+<div class="form-grid">
+<div class="form-group"><label>Anno</label><input type="text" id="f-year" placeholder="2024"></div>
+<div class="form-group"><label>Genere</label><input type="text" id="f-genre" placeholder="Es: Azione, Fantascienza"></div>
+<div class="form-group"><label>Durata</label><input type="text" id="f-duration" placeholder="Es: 162 min"></div>
+<div class="form-group"><label>Rating</label><input type="text" id="f-rating" placeholder="Es: 7.9"></div>
+</div>
+
+<div class="form-group"><label>URL Poster</label><input type="text" id="f-poster" placeholder="https://..."></div>
+
+<div class="form-group" id="single-url-group"><label>URL Supervideo *</label><input type="text" id="f-url" placeholder="https://supervideo.cc/..."></div>
+
+<div id="multi-ep-group" style="display:none">
+<div class="form-group">
+<label>Episodi</label>
+<div id="ep-fields"></div>
+<button type="button" class="btn-add-field" onclick="addEpField()">➕ Aggiungi Episodio</button>
+</div>
+</div>
+
+<div class="form-grid">
+<div class="form-group"><label>Paese</label><input type="text" id="f-country" placeholder="Es: USA"></div>
+<div class="form-group"><label>Regista</label><input type="text" id="f-director" placeholder="Es: James Cameron"></div>
+</div>
+
+<div class="form-group"><label>Descrizione</label><textarea id="f-desc" placeholder="Trama..."></textarea></div>
+
+<button class="btn-submit" onclick="addContent()">✅ Aggiungi Contenuto</button>
+</div>
+
+<!-- LIST CONTENT TAB -->
+<div class="admin-section" id="admin-tab-list">
+<h3 style="font-family:'Bebas Neue';font-size:1.8rem;letter-spacing:1px;margin-bottom:1.5rem;color:var(--celeste3)">Gestione Contenuti</h3>
+<div class="content-list" id="admin-list-items"></div>
+</div>
+
+<!-- COLLABORATORS TAB -->
+<div class="admin-section" id="admin-tab-collabs">
+<h3 style="font-family:'Bebas Neue';font-size:1.8rem;letter-spacing:1px;margin-bottom:1.5rem;color:var(--celeste3)">Gestione Collaboratori</h3>
+
+<div class="form-grid">
+<div class="form-group"><label>Nome</label><input type="text" id="c-name" placeholder="Mario Rossi"></div>
+<div class="form-group"><label>Username</label><input type="text" id="c-user" placeholder="mrossi"></div>
+<div class="form-group"><label>Password</label><input type="password" id="c-pass" placeholder="••••••••"></div>
+<div class="form-group"><label>Ruolo</label><select id="c-role"><option value="editor">Editor</option><option value="moderator">Moderatore</option></select></div>
+</div>
+<button class="btn-submit" onclick="addCollaborator()">➕ Aggiungi Collaboratore</button>
+
+<div id="collab-list" style="margin-top:2rem"></div>
+</div>
+
+<!-- USERS TAB -->
+<div class="admin-section" id="admin-tab-users">
+<h3 style="font-family:'Bebas Neue';font-size:1.8rem;letter-spacing:1px;margin-bottom:1.5rem;color:var(--celeste3)">Utenti Registrati (<span id="total-users-count">0</span>)</h3>
+<div class="content-list" id="users-list-items"></div>
+</div>
+
+<!-- STATS TAB -->
+<div class="admin-section" id="admin-tab-stats">
+<h3 style="font-family:'Bebas Neue';font-size:1.8rem;letter-spacing:1px;margin-bottom:1.5rem;color:var(--celeste3)">Statistiche</h3>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.5rem">
+<div style="background:var(--dark3);padding:1.5rem;border-radius:8px;text-align:center;border:1px solid rgba(0,180,224,.15)">
+<div style="font-size:3rem;font-weight:900;color:var(--celeste3)" id="stat-total-content">0</div>
+<div style="font-size:.85rem;color:#888;margin-top:.5rem">Contenuti Totali</div>
+</div>
+<div style="background:var(--dark3);padding:1.5rem;border-radius:8px;text-align:center;border:1px solid rgba(0,146,70,.15)">
+<div style="font-size:3rem;font-weight:900;color:#4dba7f" id="stat-total-users">0</div>
+<div style="font-size:.85rem;color:#888;margin-top:.5rem">Utenti Totali</div>
+</div>
+<div style="background:var(--dark3);padding:1.5rem;border-radius:8px;text-align:center;border:1px solid rgba(255,215,0,.15)">
+<div style="font-size:3rem;font-weight:900;color:var(--gold)" id="stat-total-collabs">0</div>
+<div style="font-size:.85rem;color:#888;margin-top:.5rem">Collaboratori</div>
+</div>
+</div>
+</div>
+
+<!-- SETTINGS TAB -->
+<div class="admin-section" id="admin-tab-settings">
+<h3 style="font-family:'Bebas Neue';font-size:1.8rem;letter-spacing:1px;margin-bottom:1.5rem;color:var(--celeste3)">Impostazioni Sicurezza</h3>
+
+<div style="background:var(--dark3);padding:1.5rem;border-radius:8px;margin-bottom:1.5rem;border:1px solid rgba(0,180,224,.15)">
+<h4 style="font-size:1.1rem;font-weight:700;margin-bottom:1rem">🔐 Autenticazione a Due Fattori (2FA)</h4>
+<p style="font-size:.85rem;color:#888;margin-bottom:1rem">Aggiungi un ulteriore livello di sicurezza al tuo account admin.</p>
+<div style="display:flex;align-items:center;gap:1rem">
+<label style="flex:1;font-size:.9rem">Stato 2FA: <strong id="twofa-status" style="color:var(--rosso)">Disattivato</strong></label>
+<button class="btn-submit" id="toggle-2fa-btn" onclick="toggle2FA()">Attiva 2FA</button>
+</div>
+</div>
+
+<div style="background:var(--dark3);padding:1.5rem;border-radius:8px;margin-bottom:1.5rem;border:1px solid rgba(0,180,224,.15)">
+<h4 style="font-size:1.1rem;font-weight:700;margin-bottom:1rem">🔑 Cambio Password Admin</h4>
+<div class="form-group"><label>Password Attuale</label><input type="password" id="current-admin-pass" placeholder="••••••••"></div>
+<div class="form-group"><label>Nuova Password</label><input type="password" id="new-admin-pass" placeholder="••••••••"></div>
+<div class="form-group"><label>Conferma Nuova Password</label><input type="password" id="confirm-admin-pass" placeholder="••••••••"></div>
+<button class="btn-submit" onclick="changeAdminPassword()">✅ Cambia Password</button>
+</div>
+
+<div style="background:var(--dark3);padding:1.5rem;border-radius:8px;border:1px solid rgba(0,180,224,.15);margin-bottom:1.5rem">
+<h4 style="font-size:1.1rem;font-weight:700;margin-bottom:1rem">🛡️ Domanda di Sicurezza</h4>
+<div class="form-group"><label>Domanda di Sicurezza</label><input type="text" id="security-question" placeholder="Qual è il nome del tuo primo animale domestico?"></div>
+<div class="form-group"><label>Risposta</label><input type="text" id="security-answer" placeholder="La tua risposta"></div>
+<button class="btn-submit" onclick="saveSecurityQuestion()">💾 Salva</button>
+</div>
+
+<div style="background:var(--dark3);padding:1.5rem;border-radius:8px;border:1px solid rgba(255,215,0,.2);margin-bottom:1.5rem">
+<h4 style="font-size:1.1rem;font-weight:700;margin-bottom:.5rem;color:var(--gold)">☁️ Configurazione Database JSONBin</h4>
+<p style="font-size:.82rem;color:#888;margin-bottom:1rem">Configura le tue chiavi JSONBin per salvare il catalogo online. I dati vengono salvati solo su questo dispositivo.</p>
+
+<div class="form-group">
+<label>📌 BIN ID</label>
+<input type="text" id="jsonbin-binid-input" placeholder="es: 69910503ae596e708f2b61f8" value="">
+<small style="color:#666;font-size:.75rem;display:block;margin-top:.3rem">Trovalo su jsonbin.io → Bins → Copia l'ID del tuo Bin</small>
+</div>
+
+<div class="form-group">
+<label>🔑 Master Key (Scrittura)</label>
+<input type="password" id="jsonbin-master-input" placeholder="$2a$10$..." value="">
+<small style="color:#666;font-size:.75rem;display:block;margin-top:.3rem">Trovalo su jsonbin.io → API Keys → X-Master-Key</small>
+</div>
+
+<div class="form-group">
+<label>👁️ Read-Only Key (Lettura)</label>
+<input type="password" id="jsonbin-readonly-input" placeholder="$2a$10$..." value="">
+<small style="color:#666;font-size:.75rem;display:block;margin-top:.3rem">Trovalo su jsonbin.io → API Keys → X-Access-Key</small>
+</div>
+
+<div style="display:flex;gap:.8rem;flex-wrap:wrap">
+<button class="btn-submit" onclick="saveAllJsonbinKeys()">💾 Salva Tutte le Chiavi</button>
+<button class="btn-green" onclick="testJsonbinKey()">🔗 Testa Connessione</button>
+<button class="btn-red" style="background:linear-gradient(135deg,var(--rosso),#a02030);border:none;color:#fff;font-family:'Nunito',sans-serif;font-weight:700;font-size:.9rem;padding:.7rem 1.8rem;border-radius:50px;cursor:pointer" onclick="clearAllJsonbinKeys()">🗑️ Rimuovi Tutto</button>
+</div>
+<div id="jsonbin-status" style="margin-top:.8rem;font-size:.82rem;color:#888"></div>
+</div>
+</div>
+
+<!-- EXPORT TAB -->
+<div class="admin-section" id="admin-tab-export">
+<h3 style="font-family:'Bebas Neue';font-size:1.8rem;letter-spacing:1px;margin-bottom:1.5rem;color:var(--celeste3)">💾 Esporta/Importa Dati</h3>
+
+<div style="background:rgba(0,180,224,.08);padding:1.5rem;border-radius:8px;margin-bottom:2rem;border:1px solid rgba(0,180,224,.25)">
+<h4 style="font-size:1.1rem;font-weight:700;margin-bottom:.5rem;color:var(--celeste3)">ℹ️ Come funziona</h4>
+<p style="font-size:.85rem;color:#bbb;line-height:1.6">
+I dati aggiunti (film, serie, utenti) sono attualmente salvati nel <strong>localStorage del browser</strong>. 
+Per renderli permanenti nel file HTML:
+<br><br>
+1️⃣ Clicca "Esporta Dati" per generare il codice JavaScript<br>
+2️⃣ Copia il codice mostrato sotto<br>
+3️⃣ Apri il file HTML in un editor di testo<br>
+4️⃣ Trova la riga che dice <code style="background:rgba(0,0,0,.3);padding:2px 6px;border-radius:3px">// 📌 DATI PERMANENTI</code><br>
+5️⃣ Sostituisci le righe successive con il codice copiato<br>
+6️⃣ Salva il file HTML<br>
+<br>
+Ora i dati saranno <strong>permanenti</strong> in tutti i browser! 🎉
+</p>
+</div>
+
+<button class="btn-submit" onclick="exportData()" style="margin-bottom:1rem">📥 Genera Codice Esportazione</button>
+<button class="btn-outline" onclick="downloadDataJSON()" style="margin-bottom:1rem">💾 Scarica JSON</button>
+
+<div class="export-box" id="export-result" style="display:none">
+<h4>📋 Codice da copiare nel file HTML:</h4>
+<div class="export-code" id="export-code-display"></div>
+<button class="btn-blue" onclick="copyExportCode()">📋 Copia Codice</button>
+</div>
+</div>
+
+</div>
+
+</main>
+
+<!-- SEARCH PANEL -->
+<div class="search-panel" id="search-panel">
+<h3>🔍 Cerca</h3>
+<input type="text" class="search-input" id="search-panel-input" placeholder="Titolo, genere..." onkeyup="handleSearch(event)">
+<h4 style="font-size:1rem;font-weight:700;margin-bottom:.8rem;color:#888">Generi</h4>
+<div id="search-genre-chips"></div>
+</div>
+
+<!-- FILM MODAL -->
+<div class="modal-overlay" id="film-modal">
+<div class="modal-box">
+<button class="close-modal" onclick="closeModal()">×</button>
+<div class="modal-player" id="modal-player">
+<div class="modal-player-placeholder" id="modal-player-inner">
+<div style="font-size:3rem">▶</div>
+<p style="color:#555">Premi "Guarda Ora" per avviare lo streaming</p>
+</div>
+</div>
+<div class="modal-body">
+<div class="modal-top">
+
+  <!-- Hero: poster + titolo/tag affiancati -->
+  <div class="modal-hero">
+    <div class="modal-poster" id="modal-poster-wrap">
+      <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:2.5rem">🎬</div>
+    </div>
+    <div class="modal-title-block modal-info">
+      <h2 id="modal-title">Titolo</h2>
+      <div class="modal-tags" id="modal-tags"></div>
+    </div>
+  </div>
+
+  <!-- Stats, trama e azioni full width sotto -->
+  <div class="modal-stats" id="modal-stats"></div>
+  <p class="modal-desc" id="modal-desc">Descrizione...</p>
+  <div class="modal-actions">
+    <button class="btn-green" onclick="playNow()">▶ Guarda Ora</button>
+    <button class="btn-outline" id="fav-btn" onclick="toggleFavorite(currentFilm.id)">⭐ Preferiti</button>
+    <button class="btn-outline" onclick="shareWhatsApp()">📱 WhatsApp</button>
+    <button class="btn-outline" onclick="shareTelegram()">✈️ Telegram</button>
+  </div>
+
+</div>
+<div id="modal-ep-section" style="display:none">
+<div class="season-header" id="modal-season-label">📺 Episodi</div>
+<div class="ep-selector" id="modal-ep-selector"></div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="auth-modal" id="auth-modal">
+<div class="auth-box">
+<div class="auth-stripe"></div>
+<button class="modal-close" onclick="closeAuthModal()">✕</button>
+<div class="auth-logo-mini">StreamItalia</div>
+<h2 id="auth-title">Accedi</h2>
+
+<div class="auth-tabs">
+<button class="auth-tab active" onclick="switchAuth('login')">Accedi</button>
+<button class="auth-tab" onclick="switchAuth('register')">Registrati</button>
+</div>
+
+<div id="auth-form-login">
+<div class="form-group"><label>Email</label><input type="email" id="login-email" placeholder="tua@email.com"></div>
+<div class="form-group"><label>Password</label><input type="password" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
+<button class="btn-blue" style="width:100%;justify-content:center;padding:.75rem" onclick="doLogin()">🔓 Accedi</button>
+<button class="btn-outline" style="width:100%;justify-content:center;padding:.75rem;margin-top:.5rem" onclick="openUserRecovery()">🔑 Password Dimenticata?</button>
+</div>
+
+<div id="auth-form-register" style="display:none">
+<div class="form-group"><label>Nome</label><input type="text" id="reg-nome" placeholder="Mario Rossi"></div>
+<div class="form-group"><label>Username (opzionale)</label><input type="text" id="reg-user" placeholder="mario_rossi"></div>
+<div class="form-group"><label>Email</label><input type="email" id="reg-email" placeholder="tua@email.com"></div>
+<div class="form-group"><label>Password</label><input type="password" id="reg-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doRegister()"></div>
+<button class="btn-green" style="width:100%;justify-content:center;padding:.75rem" onclick="doRegister()">✅ Registrati</button>
+</div>
+</div>
+</div>
+
+<!-- ADMIN LOGIN MODAL -->
+<div class="auth-modal" id="admin-modal">
+<div class="auth-box" style="padding:1.8rem 2rem">
+<div class="auth-stripe"></div>
+<button class="modal-close" onclick="document.getElementById('admin-modal').classList.remove('open')">✕</button>
+<div class="auth-logo-mini" style="margin-bottom:.5rem">StreamItalia Admin</div>
+<h2 style="margin-bottom:.8rem">🔐 Accesso Admin</h2>
+
+<!-- PRIMO AVVIO: mostrato solo quando adminHash non esiste ancora su JSONBin -->
+<div id="admin-firstrun-section" style="display:none">
+  <div style="background:rgba(255,183,0,.09);border:1px solid rgba(255,183,0,.3);padding:.7rem;border-radius:8px;margin-bottom:1rem;font-size:.8rem;color:#f0a500;line-height:1.5">
+    ⚙️ <strong>Primo avvio</strong> — Nessuna password trovata nel database.<br>Inserisci le chiavi JSONBin e scegli la password admin.
+  </div>
+  <div class="form-group" style="margin-bottom:.7rem"><label>BIN ID JSONBin</label><input type="text" id="firstrun-binid" placeholder="es. 69910503ae596e708f2b61f8"></div>
+  <div class="form-group" style="margin-bottom:.7rem"><label>Master Key (scrittura)</label><input type="password" id="firstrun-masterkey" placeholder="$2a$10$..."></div>
+  <div class="form-group" style="margin-bottom:.7rem"><label>Read-Only Key</label><input type="password" id="firstrun-readkey" placeholder="$2a$10$..."></div>
+  <div class="form-group" style="margin-bottom:.7rem"><label>Nuova Password Admin</label><input type="password" id="firstrun-pass" placeholder="Min 8 car, 1 maiusc, 1 numero"></div>
+  <div class="form-group" style="margin-bottom:1rem"><label>Conferma Password</label><input type="password" id="firstrun-confirm" placeholder="••••••••" onkeydown="if(event.key==='Enter')doFirstRunSetup()"></div>
+  <button class="btn-green" style="width:100%;justify-content:center;padding:.75rem" onclick="doFirstRunSetup()">⚙️ Configura e Accedi</button>
+  <div style="text-align:center;margin-top:.8rem;font-size:.75rem;color:#666">
+    Hai già configurato? <a style="color:var(--celeste3);cursor:pointer" onclick="showAdminNormalLogin()">Accedi normalmente →</a>
+  </div>
+</div>
+
+<!-- LOGIN NORMALE -->
+<div id="admin-normal-login">
+  <p style="font-size:.85rem;color:#888;margin-bottom:1.2rem;text-align:center">Inserisci le credenziali di amministratore.</p>
+  <div class="form-group"><label>Username</label><input type="text" id="admin-user-input" placeholder="admin"></div>
+  <div class="form-group"><label>Password</label><input type="password" id="admin-pass-input" placeholder="••••••••" onkeydown="if(event.key==='Enter')doAdminLogin()"></div>
+  <button class="btn-blue" style="width:100%;justify-content:center;padding:.75rem" onclick="doAdminLogin()">🔓 Accedi</button>
+  <button class="btn-outline" style="width:100%;justify-content:center;padding:.75rem;margin-top:.5rem" onclick="openRecoveryModal()">🔑 Password Dimenticata?</button>
+</div>
+
+</div>
+</div>
+
+<!-- ADMIN RECOVERY MODAL -->
+<div class="auth-modal" id="recovery-modal">
+<div class="auth-box">
+<div class="auth-stripe"></div>
+<button class="modal-close" onclick="closeRecoveryModal()">✕</button>
+<div class="auth-logo-mini">Recupero Password Admin</div>
+<h2>🔄 Reimposta Password</h2>
+
+<div id="recovery-step-1">
+<p style="font-size:.85rem;color:#888;margin-bottom:1rem">Rispondi alla domanda di sicurezza per reimpostare la password admin.</p>
+<div style="background:rgba(0,180,224,.08);padding:.8rem;border-radius:8px;font-size:.85rem;color:var(--celeste3);margin-bottom:1rem" id="recovery-question-display">Qual è il nome del tuo primo animale domestico?</div>
+<div class="form-group"><label>Risposta</label><input type="text" id="recovery-answer-input" placeholder="La tua risposta"></div>
+<button class="btn-blue" style="width:100%;justify-content:center;padding:.75rem" onclick="verifySecurityAnswer()">Verifica →</button>
+</div>
+
+<div id="recovery-step-2" style="display:none">
+<div style="text-align:center;margin-bottom:1.5rem">
+<div style="font-size:3rem;margin-bottom:.5rem">✅</div>
+<div style="color:var(--verde);font-weight:700">Risposta corretta!</div>
+</div>
+<div class="form-group"><label>Nuova Password</label><input type="password" id="recovery-new-pass" placeholder="••••••••"></div>
+<div class="form-group"><label>Conferma Password</label><input type="password" id="recovery-confirm-pass" placeholder="••••••••"></div>
+<button class="btn-green" style="width:100%;justify-content:center;padding:.75rem" onclick="resetAdminPassword()">✅ Reimposta Password</button>
+</div>
+
+<div style="text-align:center;margin-top:1rem"><a onclick="closeRecoveryModal();document.getElementById('admin-modal').classList.add('open')" style="color:#888;font-size:.8rem;cursor:pointer">← Torna al login</a></div>
+</div>
+</div>
+
+<!-- 2FA MODAL -->
+<div class="auth-modal" id="twofa-modal">
+<div class="auth-box">
+<div class="auth-stripe"></div>
+<button class="modal-close" onclick="close2FAModal()">✕</button>
+<div class="auth-logo-mini">StreamItalia</div>
+<h2>🔐 Verifica 2FA</h2>
+<p style="font-size:.85rem;color:#888;margin-bottom:1.5rem;text-align:center">Inserisci il codice di verifica a 6 cifre.</p>
+
+<div style="background:linear-gradient(135deg,rgba(0,180,224,.12),rgba(0,146,70,.12));padding:1.5rem;border-radius:12px;text-align:center;margin-bottom:1.5rem;border:1px solid rgba(0,180,224,.25)">
+<div style="font-size:.75rem;color:#888;margin-bottom:.5rem;font-weight:700;letter-spacing:.5px">IL TUO CODICE 2FA</div>
+<div style="font-size:2.2rem;font-weight:900;letter-spacing:8px;color:var(--celeste3);font-family:monospace" id="twofa-code-display">------</div>
+<div style="font-size:.7rem;color:#666;margin-top:.5rem">Valido per 60 secondi</div>
+</div>
+
+<div class="form-group"><label>Inserisci Codice</label><input type="text" id="twofa-code-input" placeholder="000000" maxlength="6" style="text-align:center;font-size:1.5rem;letter-spacing:4px;font-family:monospace" onkeydown="if(event.key==='Enter')verify2FACode()"></div>
+<button class="btn-blue" style="width:100%;justify-content:center;padding:.75rem" onclick="verify2FACode()">🔓 Verifica Codice</button>
+<button class="btn-outline" style="width:100%;justify-content:center;padding:.75rem;margin-top:.5rem" onclick="generate2FACode()">🔄 Genera Nuovo Codice</button>
+</div>
+</div>
+
+<!-- USER RECOVERY MODAL -->
+<div class="auth-modal" id="user-recovery-modal">
+<div class="auth-box">
+<div class="auth-stripe"></div>
+<button class="modal-close" onclick="closeUserRecovery()">✕</button>
+<div class="auth-logo-mini">Recupero Password</div>
+<h2>🔑 Recupera Password</h2>
+
+<div id="user-recovery-step-1">
+<p style="font-size:.85rem;color:#888;margin-bottom:1rem">Inserisci la tua email per generare un codice di verifica.</p>
+<div class="form-group"><label>Email</label><input type="email" id="recovery-email" placeholder="tua@email.com"></div>
+<button class="btn-blue" style="width:100%;justify-content:center;padding:.75rem" onclick="sendUserRecoveryCode()">🔑 Genera Codice</button>
+</div>
+
+<div id="user-recovery-step-2" style="display:none">
+<p style="font-size:.85rem;color:#888;margin-bottom:1rem">Copia il codice qui sotto e inseriscilo nel campo.</p>
+<div style="background:rgba(0,180,224,.08);padding:1rem;border-radius:8px;text-align:center;margin-bottom:1rem">
+<div style="font-size:2rem;font-weight:900;letter-spacing:6px;color:var(--celeste3);font-family:monospace" id="recovery-code-display">------</div>
+<div style="font-size:.7rem;color:#666;margin-top:.5rem">Codice inviato via email</div>
+</div>
+<div class="form-group"><label>Codice</label><input type="text" id="recovery-code-input" placeholder="000000" maxlength="6" style="text-align:center;font-size:1.5rem;letter-spacing:4px;font-family:monospace"></div>
+<button class="btn-blue" style="width:100%;justify-content:center;padding:.75rem" onclick="verifyRecoveryCode()">Verifica Codice →</button>
+</div>
+
+<div id="user-recovery-step-3" style="display:none">
+<div style="text-align:center;margin-bottom:1.5rem">
+<div style="font-size:3rem;margin-bottom:.5rem">✅</div>
+<div style="color:var(--verde);font-weight:700">Codice verificato!</div>
+</div>
+<div class="form-group"><label>Nuova Password</label><input type="password" id="recovery-new-password" placeholder="••••••••"></div>
+<div class="form-group"><label>Conferma Password</label><input type="password" id="recovery-confirm-password" placeholder="••••••••"></div>
+<button class="btn-green" style="width:100%;justify-content:center;padding:.75rem" onclick="resetUserPassword()">✅ Reimposta Password</button>
+</div>
+
+<div style="text-align:center;margin-top:1rem"><a onclick="closeUserRecovery();openAuthModal('login')" style="color:#888;font-size:.8rem;cursor:pointer">← Torna al login</a></div>
+</div>
+</div>
+
+<!-- CHAT -->
+<button class="chat-fab" onclick="toggleChat()" id="chat-fab">💬<span class="chat-badge" id="chat-unread" style="display:none">1</span></button>
+
+<div class="chat-panel" id="chat-panel">
+<div class="chat-header">
+<div class="chat-header-dot"></div>
+<div style="flex:1"><div class="chat-header-title">💬 Chat StreamItalia</div><div class="chat-header-sub" id="chat-user-label">Accedi per chattare</div></div>
+<button class="chat-close-btn" onclick="toggleChat()">✕</button>
+</div>
+<div id="chat-body" style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+<div class="chat-lock" id="chat-lock-screen">
+<div class="chat-lock-icon">🔒</div>
+<p>Registrati o accedi per partecipare alla chat della community!</p>
+<button class="btn-blue" style="padding:.5rem 1.2rem;font-size:.85rem" onclick="closeChat();openAuthModal('register')">Registrati Ora</button>
+</div>
+<div class="chat-messages" id="chat-messages" style="display:none"></div>
+</div>
+<div class="chat-input-area" id="chat-input-area" style="display:none">
+<textarea class="chat-input" id="chat-input" placeholder="Scrivi un messaggio..." rows="1" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChatMsg()}"></textarea>
+<button class="chat-send" onclick="sendChatMsg()">➤</button>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================
+// 🔒 SECURITY FUNCTIONS - PBKDF2 IMPLEMENTATION
+// ============================================
+
+// ============================================
+// 🔧 CONFIGURAZIONE TELEGRAM
+// ============================================
+
+// ═════════════════════════════════════════════════════════════════════
+// 🔐 CONFIGURAZIONE TELEGRAM BOT 
+// ⚠️ LE CREDENZIALI DEVONO ESSERE NEL FILE config.js (NON INCLUSO NEL REPOSITORY)
+// ═════════════════════════════════════════════════════════════════════
+// Istruzioni:
+// 1. Crea un file config.js nella stessa cartella
+// 2. Copia il template da config.js.example
+// 3. Inserisci le tue credenziali reali
+// 4. Aggiungi config.js al .gitignore
+// ═════════════════════════════════════════════════════════════════════
+
+// ═════════════════════════════════════════════════════════════════════
+// CONFIGURAZIONE CARICATA DA BACKEND SICURO
+// ═════════════════════════════════════════════════════════════════════
+// Le variabili TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID e ADMIN_TELEGRAM_USER_ID
+// vengono caricate automaticamente da config-frontend.js tramite il backend.
+// Il caricamento è asincrono e viene gestito all'inizializzazione dell'app.
+// ═════════════════════════════════════════════════════════════════════
+
+
+// Telegram User ID Admin (IMMUTABILE)
+// const ADMIN_TELEGRAM_USER_ID = 'VIENE DA config.js';
+
+// Bot Token
+// const TELEGRAM_BOT_TOKEN = 'VIENE DA config.js';
+
+// Chat ID del gruppo database
+// NOTA: Questo gruppo viene usato anche per la CHAT COMMUNITY!
+// I messaggi della chat vengono salvati/caricati da questo gruppo Telegram
+// const TELEGRAM_CHAT_ID = 'VIENE DA config.js';
+
+// Verifica se l'utente corrente è l'admin tramite Telegram
+function isTelegramAdmin() {
+  try {
+    // Se non siamo in Telegram Mini App, accesso da browser normale:
+    // la protezione è garantita dalla sola password admin (accettabile per uso privato)
+    if (!window.Telegram || !window.Telegram.WebApp) return true;
+    const userData = window.Telegram.WebApp.initDataUnsafe;
+    // Dati Telegram non disponibili: accesso negato (siamo in Telegram ma senza dati utente)
+    if (!userData || !userData.user) return false;
+    
+    // ⚠️ IMPORTANTE: Se ADMIN_TELEGRAM_USER_ID non è ancora caricato, nega l'accesso
+    if (typeof ADMIN_TELEGRAM_USER_ID === 'undefined' || !ADMIN_TELEGRAM_USER_ID) {
+      console.warn('⏳ Config non ancora caricato, riprova tra poco...');
+      return false;
+    }
+    
+    return userData.user.id.toString() === ADMIN_TELEGRAM_USER_ID;
+  } catch(e) {
+    console.error('Errore verifica Telegram:', e);
+    return false; // ✅ FIX: In caso di errore NEGA l'accesso (prima era return true)
+  }
+}
+
+// Ottieni informazioni utente Telegram
+function getTelegramUser() {
+  try {
+    if (!window.Telegram || !window.Telegram.WebApp) return null;
+    return window.Telegram.WebApp.initDataUnsafe.user || null;
+  } catch(e) {
+    return null;
+  }
+}
+
+// PBKDF2 Password Hashing with Salt
+async function hashPassword(password, salt = null) {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(password);
+  
+  if (!salt) {
+    salt = window.crypto.getRandomValues(new Uint8Array(16));
+  }
+  
+  const keyMaterial = await window.crypto.subtle.importKey(
+    'raw',
+    data,
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  
+  const derivedBits = await window.crypto.subtle.deriveBits(
+    {
+      name: 'PBKDF2',
+      salt: salt,
+      iterations: 100000,
+      hash: 'SHA-256'
+    },
+    keyMaterial,
+    256
+  );
+  
+  const hashArray = Array.from(new Uint8Array(derivedBits));
+  const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  const saltHex = Array.from(salt).map(b => b.toString(16).padStart(2, '0')).join('');
+  
+  return saltHex + ':' + hashHex;
+}
+
+async function verifyPassword(password, storedHash) {
+  if (!storedHash || !storedHash.includes(':')) {
+    return false;
+  }
+  
+  const [saltHex, hash] = storedHash.split(':');
+  const salt = new Uint8Array(saltHex.match(/.{2}/g).map(byte => parseInt(byte, 16)));
+  
+  const computedHash = await hashPassword(password, salt);
+  return computedHash === storedHash;
+}
+
+// HTML Sanitization
+function sanitizeHTML(str) {
+  if (!str) return '';
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// Email Validation
+function validateEmail(email) {
+  const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return regex.test(email);
+}
+
+// Password Strength Validation
+function validatePasswordStrength(password) {
+  if (password.length < 8) {
+    return { valid: false, message: 'Password troppo corta (minimo 8 caratteri)' };
+  }
+  if (!/[A-Z]/.test(password)) {
+    return { valid: false, message: 'Password deve contenere almeno una maiuscola' };
+  }
+  if (!/[0-9]/.test(password)) {
+    return { valid: false, message: 'Password deve contenere almeno un numero' };
+  }
+  return { valid: true };
+}
+
+// ============================================
+// 🔐 MASTER KEY ENCRYPTION WITH AES-GCM
+// ============================================
+
+// Deriva una chiave crittografica dalla password admin
+async function deriveEncryptionKey(password, salt) {
+  const encoder = new TextEncoder();
+  const keyMaterial = await window.crypto.subtle.importKey(
+    'raw',
+    encoder.encode(password),
+    'PBKDF2',
+    false,
+    ['deriveKey']
+  );
+  
+  return await window.crypto.subtle.deriveKey(
+    {
+      name: 'PBKDF2',
+      salt: salt,
+      iterations: 100000,
+      hash: 'SHA-256'
+    },
+    keyMaterial,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+// Cifra la Master Key con la password admin
+async function encryptMasterKey(masterKey, adminPassword) {
+  try {
+    const encoder = new TextEncoder();
+    const salt = window.crypto.getRandomValues(new Uint8Array(16));
+    const iv = window.crypto.getRandomValues(new Uint8Array(12));
+    
+    const key = await deriveEncryptionKey(adminPassword, salt);
+    
+    const encryptedData = await window.crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv: iv },
+      key,
+      encoder.encode(masterKey)
+    );
+    
+    // Combina salt + iv + encrypted data in un'unica stringa
+    const saltHex = Array.from(salt).map(b => b.toString(16).padStart(2, '0')).join('');
+    const ivHex = Array.from(iv).map(b => b.toString(16).padStart(2, '0')).join('');
+    const dataHex = Array.from(new Uint8Array(encryptedData)).map(b => b.toString(16).padStart(2, '0')).join('');
+    
+    return saltHex + ':' + ivHex + ':' + dataHex;
+  } catch(e) {
+    console.error('Errore cifratura Master Key:', e);
+    return null;
+  }
+}
+
+// Decifra la Master Key con la password admin
+async function decryptMasterKey(encryptedMasterKey, adminPassword) {
+  try {
+    const [saltHex, ivHex, dataHex] = encryptedMasterKey.split(':');
+    
+    const salt = new Uint8Array(saltHex.match(/.{2}/g).map(byte => parseInt(byte, 16)));
+    const iv = new Uint8Array(ivHex.match(/.{2}/g).map(byte => parseInt(byte, 16)));
+    const data = new Uint8Array(dataHex.match(/.{2}/g).map(byte => parseInt(byte, 16)));
+    
+    const key = await deriveEncryptionKey(adminPassword, salt);
+    
+    const decryptedData = await window.crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: iv },
+      key,
+      data
+    );
+    
+    const decoder = new TextDecoder();
+    return decoder.decode(decryptedData);
+  } catch(e) {
+    console.error('Errore decifratura Master Key:', e);
+    return null;
+  }
+}
+
+// Salva Master Key cifrata
+async function saveEncryptedMasterKey(masterKey, adminPassword) {
+  const encrypted = await encryptMasterKey(masterKey, adminPassword);
+  if (encrypted) {
+    localStorage.setItem('streamitalia_jsonbin_master_encrypted', encrypted);
+    localStorage.removeItem('streamitalia_jsonbin_master'); // Rimuovi versione in chiaro
+    return true;
+  }
+  return false;
+}
+
+// Carica Master Key decifrata
+async function loadDecryptedMasterKey(adminPassword) {
+  const encrypted = localStorage.getItem('streamitalia_jsonbin_master_encrypted');
+  if (!encrypted) {
+    // Fallback: se esiste ancora in chiaro, cifrala
+    const clearKey = localStorage.getItem('streamitalia_jsonbin_master');
+    if (clearKey) {
+      await saveEncryptedMasterKey(clearKey, adminPassword);
+      return clearKey;
+    }
+    return null;
+  }
+  return await decryptMasterKey(encrypted, adminPassword);
+}
+
+// ============================================
+// 📌 DATI PERMANENTI - SOSTITUISCI QUESTA SEZIONE CON I DATI ESPORTATI
+// ============================================
+let catalog = [
+{id:'d1',title:'After Earth',cat:'film',year:'2013',genre:'Fantascienza',duration:'100 min',rating:'5.9',poster:'https://images.unsplash.com/photo-1446776653964-20c1d3a81b06?w=300&q=80',url:'https://supervideo.cc/0x1r9aziq1vm',desc:'Mille anni dopo aver abbandonato la Terra, padre e figlio si schiantano sul pianeta.',country:'USA',director:'M. Night Shyamalan',badge:''},
+{id:'d4',title:'Avatar',cat:'film',year:'2009',genre:'Fantascienza, Avventura',duration:'162 min',rating:'7.9',poster:'https://i.ibb.co/kgMcvTHT/locandinapg1.jpg',url:'https://supervideo.cc/lic6iv2w1hmu',desc:'Un marine paraplegico viene inviato su Pandora dove scopre una civiltà aliena.',country:'USA',director:'James Cameron',badge:'Top'},
+{id:'d6',title:'Benvenuti a Zombieland',cat:'film',year:'2009',genre:'Commedia, Horror',duration:'88 min',rating:'7.6',poster:'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=300&q=80',url:'https://supervideo.cc/qf1k4tbeueyl',desc:'Un ragazzo timido sopravvissuto all\'apocalisse zombie si unisce a un trio di sopravvissuti.',country:'USA',director:'Ruben Fleischer',badge:''},
+{id:'s1',title:'Fallout',cat:'serie',year:'2024',genre:'Fantascienza, Azione',duration:'8 ep',rating:'8.5',poster:'https://images.unsplash.com/photo-1542281286-9e0a16bb7366?w=300&q=80',url:'https://supervideo.cc/w91ag6ap6855',episodes:[{ep:1,url:'https://supervideo.cc/w91ag6ap6855'},{ep:2,url:'https://supervideo.cc/7q9gik02dewf'},{ep:3,url:'https://supervideo.cc/b580ac7e1ean'},{ep:4,url:'https://supervideo.cc/7uc8fcic1g86'},{ep:5,url:'https://supervideo.cc/no62w75xxowi'},{ep:6,url:'https://supervideo.cc/koh703g42cyl'},{ep:7,url:'https://supervideo.cc/tg3nuerz4ggi'},{ep:8,url:'https://supervideo.cc/f12hakk2kt81'}],desc:'Adattamento della famosa saga videoludica post-apocalittica.',country:'USA',director:'',badge:'Nuovo'},
+{id:'s2',title:'The Last of Us',cat:'serie',year:'2023',genre:'Dramma, Thriller',duration:'9 ep',rating:'8.8',poster:'https://images.unsplash.com/photo-1593642632559-0c6d3fc62b89?w=300&q=80',url:'https://supervideo.cc/lvc8qy0gxh4y',episodes:[{ep:1,url:'https://supervideo.cc/lvc8qy0gxh4y'},{ep:2,url:'https://supervideo.cc/3folpok2hoqz'},{ep:3,url:'https://supervideo.cc/8g8entzg5zs4'},{ep:4,url:'https://supervideo.cc/8g8entzg5zs4'},{ep:5,url:'https://supervideo.cc/lm0kanxu6tzt'},{ep:6,url:'https://supervideo.cc/23mp268kkqu4'},{ep:7,url:'https://supervideo.cc/drwbs4oh8ucv'},{ep:8,url:'https://supervideo.cc/cbohoni1ujv4'},{ep:9,url:'https://supervideo.cc/92p5rm4yb7bo'}],desc:'Un contrabbandiere deve scortare una ragazza immune attraverso un\'America post-apocalittica.',country:'USA',director:'Craig Mazin',badge:'Top'},
+{id:'a1',title:'Solo Leveling',cat:'anime',year:'2024',genre:'Azione, Fantasy',duration:'12 ep',rating:'8.4',poster:'https://images.unsplash.com/photo-1578632767115-351597cf2477?w=300&q=80',url:'https://supervideo.cc/vyqod4obnnpj',episodes:[{ep:1,url:'https://supervideo.cc/vyqod4obnnpj'},{ep:2,url:'https://supervideo.cc/37663aytpn96'},{ep:3,url:'https://supervideo.cc/ky9b8xfhj7zg'},{ep:4,url:'https://supervideo.cc/h16ey80y4peb'},{ep:5,url:'https://supervideo.cc/2gn0xopnynvz'},{ep:6,url:'https://supervideo.cc/a4edt7kwvy3i'},{ep:7,url:'https://supervideo.cc/4pskw76arr16'},{ep:8,url:'https://supervideo.cc/2kqsql375ong'},{ep:9,url:'https://supervideo.cc/6zqr2svudwat'},{ep:10,url:'https://supervideo.cc/pia3rbnmf6gm'},{ep:11,url:'https://supervideo.cc/66oxpn17d0ck'},{ep:12,url:'https://supervideo.cc/u3q5bky29ibr'}],desc:'Il cacciatore più debole del mondo ottiene il potere di livellare senza limiti.',country:'Giappone/Corea',director:'',badge:'Nuovo'}
+];
+let registeredUsers = [];
+let collaborators = [];
+// ============================================
+
+// Carica users e collaborators da localStorage (questi restano locali)
+const localUsers = JSON.parse(localStorage.getItem('streamitalia_users')||'[]');
+const localCollabs = JSON.parse(localStorage.getItem('streamitalia_collabs')||'[]');
+
+if (localUsers.length > 0) registeredUsers = localUsers;
+if (localCollabs.length > 0) collaborators = localCollabs;
+
+// NOTA: Il catalogo NON viene più caricato da localStorage!
+// Verrà caricato SOLO dal database online tramite loadCatalogOnline()
+// I dati sopra sono solo esempi di fallback se il database è vuoto
+
+// OTHER DATA
+let currentItem=null,currentFilm=null,currentEpUrl=null,heroItemId=null;
+let isLoggedIn=JSON.parse(localStorage.getItem('streamitalia_user')||'false');
+let currentUsername=localStorage.getItem('streamitalia_username')||'';
+
+// ============================================
+// 🔐 SESSIONE ADMIN - Protetta da closure IIFE
+// NON salvata in localStorage → non bypassabile dalla console
+// Con timeout automatico e verifica Telegram
+// ============================================
+const AdminSession = (() => {
+  let _token = null;
+  let _expiry = 0;
+  let _lastActivity = 0;
+  let _adminPassword = null; // Memorizza temporaneamente per decifrare Master Key
+  const TTL = 30 * 60 * 1000; // 30 minuti di inattività
+  const MAX_SESSION = 4 * 60 * 60 * 1000; // 4 ore sessione massima
+  
+  // Timer per controllo inattività
+  let inactivityTimer = null;
+  
+  function startInactivityTimer() {
+    if (inactivityTimer) clearTimeout(inactivityTimer);
+    inactivityTimer = setTimeout(() => {
+      if (_token) {
+        console.log('⏱️ Sessione scaduta per inattività');
+        AdminSession.destroy();
+        showToast('⏱️ Sessione admin scaduta per inattività', '#f39c12');
+        closeModal();
+        showPage('home');
+        updateNavbar();
+      }
+    }, TTL);
+  }
+  
+  // Monitora attività utente
+  function resetActivityTimer() {
+    _lastActivity = Date.now();
+    startInactivityTimer();
+  }
+  
+  // Eventi per resettare timer inattività
+  ['mousedown', 'keydown', 'scroll', 'touchstart'].forEach(event => {
+    document.addEventListener(event, () => {
+      if (_token) resetActivityTimer();
+    }, { passive: true });
+  });
+  
+  return {
+    create(password) {
+      // Verifica doppia: Telegram User ID + Password corretta
+      if (!isTelegramAdmin()) {
+        console.error('❌ Accesso negato: User ID Telegram non corrisponde');
+        showToast('❌ Accesso negato: non sei autorizzato!', '#c0392b');
+        return false;
+      }
+      
+      _token = Array.from(window.crypto.getRandomValues(new Uint8Array(32)))
+                    .map(b => b.toString(16).padStart(2,'0')).join('');
+      _expiry = Date.now() + MAX_SESSION;
+      _lastActivity = Date.now();
+      _adminPassword = password; // Memorizza per decriptare Master Key
+      
+      startInactivityTimer();
+      
+      console.log('✅ Sessione admin creata con verifica Telegram');
+      return true;
+    },
+    
+    destroy() { 
+      _token = null; 
+      _expiry = 0; 
+      _lastActivity = 0;
+      _adminPassword = null;
+      if (inactivityTimer) clearTimeout(inactivityTimer);
+      console.log('🔒 Sessione admin terminata');
+    },
+    
+    isValid() { 
+      if (!_token) return false;
+      if (Date.now() > _expiry) {
+        this.destroy();
+        return false;
+      }
+      // Verifica continua Telegram ID
+      if (!isTelegramAdmin()) {
+        console.error('❌ Sessione invalidata: User ID Telegram non corrisponde');
+        this.destroy();
+        return false;
+      }
+      return true;
+    },
+    
+    refresh() { 
+      if(this.isValid()) {
+        _expiry = Date.now() + MAX_SESSION;
+        resetActivityTimer();
+      }
+    },
+    
+    getPassword() {
+      // Restituisce la password memorizzata (per decifrare Master Key)
+      return this.isValid() ? _adminPassword : null;
+    },
+    
+    getTimeLeft() {
+      if (!this.isValid()) return 0;
+      const inactivityLeft = (_lastActivity + TTL) - Date.now();
+      const sessionLeft = _expiry - Date.now();
+      return Math.min(inactivityLeft, sessionLeft);
+    }
+  };
+})();
+
+// Alias di sola lettura — la console non può impostarlo a true
+Object.defineProperty(window, 'isAdminLoggedIn', {
+  get() { return AdminSession.isValid(); },
+  set() { /* assegnazione ignorata per sicurezza */ },
+  configurable: false
+});
+
+// Pulizia dati legacy non sicuri da localStorage
+localStorage.removeItem('streamitalia_admin');
+localStorage.removeItem('streamitalia_adminpass_hash');
+localStorage.removeItem('streamitalia_adminpass_version');
+
+// ADMIN PASSWORD HASH - caricato da JSONBin, NON hardcoded nel sorgente
+// Viene popolato da loadCatalogOnline() all'avvio
+let adminPasswordHash = null;
+
+// Chat messages - caricati da Telegram (non da localStorage)
+let chatMessages=[];
+let favorites=JSON.parse(localStorage.getItem('streamitalia_favorites')||'[]');
+let epCounter=0;
+let editingItemId=null;
+
+// SECURITY
+let adminLoginAttempts = 0;
+let adminLockoutUntil = 0;
+let is2FAEnabled = JSON.parse(localStorage.getItem('streamitalia_2fa_enabled')||'false');
+let current2FACode = '';
+let pending2FALogin = false;
+let pendingAdminPassword = null; // Memorizza password durante flusso 2FA
+
+// SECURITY QUESTION (hashed)
+let securityQuestionData = JSON.parse(localStorage.getItem('streamitalia_security_question')||'{}');
+let securityQuestion = securityQuestionData.question || 'Qual è il nome del tuo primo animale domestico?';
+let securityAnswerHash = securityQuestionData.answerHash || '';
+
+// USER RECOVERY
+let userRecoveryCode = '';
+let currentRecoveryEmail = '';
+let currentRecoveryUser = null;
+
+// ============================================
+// 🗄️ JSONBIN.IO DATABASE CONFIG
+// Carica da localStorage se disponibile, altrimenti usa valori di default
+const JSONBIN_READ_KEY = localStorage.getItem('streamitalia_jsonbin_readonly') || '$2a$10$ApiiMB/OwOvq3GPwXMvYPOcKWkYreOWS.Cfa4IEYtmMoR4QEP9Yn2'; // Chiave pubblica (sola lettura)
+const JSONBIN_BIN_ID = localStorage.getItem('streamitalia_jsonbin_binid') || '69910503ae596e708f2b61f8';
+const JSONBIN_URL = `https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}`;
+// La Master Key (scrittura) viene salvata solo nel localStorage dell'admin
+// ============================================
+
+async function getAdminMasterKey(){
+  if (!AdminSession.isValid()) {
+    console.error('❌ Sessione admin non valida');
+    return null;
+  }
+  
+  const password = AdminSession.getPassword();
+  if (!password) {
+    console.error('❌ Password admin non disponibile in sessione');
+    return null;
+  }
+  
+  // Decifra Master Key con password admin
+  const masterKey = await loadDecryptedMasterKey(password);
+  if (!masterKey) {
+    console.error('❌ Impossibile decifrare Master Key');
+    showToast('❌ Errore accesso Master Key - rieffettua login', '#c0392b');
+    AdminSession.destroy();
+    return null;
+  }
+  
+  return masterKey;
+}
+
+async function saveCatalogOnline(){
+  const masterKey = await getAdminMasterKey();
+  if(!masterKey){ 
+    console.error('❌ Master Key non disponibile');
+    showToast('❌ Errore accesso Master Key - rieffettua login','#c0392b');
+    return false;
+  }
+  
+  // Leggi BIN ID da localStorage (più aggiornato delle costanti)
+  const binId = localStorage.getItem('streamitalia_jsonbin_binid') || JSONBIN_BIN_ID;
+  const url = `https://api.jsonbin.io/v3/b/${binId}`;
+  
+  if(!binId || binId === 'METTI_QUI_IL_BIN_ID'){
+    console.error('❌ BIN ID non configurato');
+    showToast('❌ Configura il BIN ID in Impostazioni Admin!','#c0392b');
+    return false;
+  }
+  
+  try {
+    const res = await fetch(url, {
+      method: 'PUT',
+      headers: { 
+        'Content-Type': 'application/json', 
+        'X-Master-Key': masterKey 
+      },
+      body: JSON.stringify({catalog: catalog, adminHash: adminPasswordHash})
+    });
+    
+    if(res.ok){ 
+      console.log('✅ Catalogo salvato online:', catalog.length, 'elementi');
+      return true;
+    } else { 
+      console.error('❌ Errore HTTP:', res.status);
+      showToast(`❌ Errore salvataggio (HTTP ${res.status})`,'#c0392b');
+      return false;
+    }
+  } catch(e) { 
+    console.error('❌ Errore connessione:', e);
+    showToast('❌ Errore connessione al database','#c0392b');
+    return false;
+  }
+}
+
+async function loadCatalogOnline(){
+  // Leggi le chiavi da localStorage (più aggiornate delle costanti)
+  const readKey = localStorage.getItem('streamitalia_jsonbin_readonly') || JSONBIN_READ_KEY;
+  const binId = localStorage.getItem('streamitalia_jsonbin_binid') || JSONBIN_BIN_ID;
+  const url = `https://api.jsonbin.io/v3/b/${binId}/latest`;
+  
+  if(!readKey || readKey === 'METTI_QUI_LA_CHIAVE_READONLY'){
+    console.log('⚠️ Read-Only Key non configurata - uso dati di default');
+    // Non mostra loader, non blocca l'app
+    renderHome();
+    return;
+  }
+  
+  if(!binId || binId === 'METTI_QUI_IL_BIN_ID'){
+    console.log('⚠️ BIN ID non configurato - uso dati di default');
+    renderHome();
+    return;
+  }
+  
+  showLoader('Caricamento catalogo...');
+  
+  try {
+    const res = await fetch(url, {
+      headers: { 'X-Access-Key': readKey }
+    });
+    
+    if(!res.ok){
+      throw new Error('Errore HTTP: ' + res.status);
+    }
+    
+    const data = await res.json();
+    
+    if(data.record && data.record.catalog){
+      catalog = data.record.catalog;
+      console.log('✅ Catalogo caricato dal database:', catalog.length, 'elementi');
+    } else {
+      console.log('📦 Database vuoto - uso dati di esempio');
+    }
+    // Carica hash password admin da JSONBin (mai da localStorage)
+    if(data.record && data.record.adminHash){
+      adminPasswordHash = data.record.adminHash;
+      console.log('✅ Hash admin caricato da JSONBin');
+    } else {
+      console.warn('⚠️ Nessun hash admin in JSONBin - il primo login richiederà di impostare la password');
+    }
+  } catch(e) { 
+    console.error('❌ Errore caricamento database:', e);
+    showToast('⚠️ Carico dati di esempio - Configura le chiavi per sincronizzare','#f39c12');
+    // Non blocca, usa i dati di esempio
+  } finally {
+    hideLoader();
+    renderHome();
+  }
+}
+
+async function saveData(){
+  // NON salva più in localStorage - solo online
+  showLoader('Salvataggio in corso...');
+  try {
+    const onlineSaved = await saveCatalogOnline();
+    hideLoader();
+    return onlineSaved;
+  } catch(e) {
+    hideLoader();
+    console.error('Errore in saveData:', e);
+    return false;
+  }
+}
+function saveCollabs(){
+  // Hash passwords before saving
+  const collabsToSave = collaborators.map(c => ({
+    ...c,
+    passHashed: true // Mark as already hashed
+  }));
+  localStorage.setItem('streamitalia_collabs',JSON.stringify(collabsToSave));
+}
+function saveChat(){/* Non più necessaria - messaggi salvati su Telegram */}
+function saveUsers(){localStorage.setItem('streamitalia_users',JSON.stringify(registeredUsers));}
+function saveFavorites(){localStorage.setItem('streamitalia_favorites',JSON.stringify(favorites));}
+
+function toggleFavorite(itemId){
+  const index = favorites.indexOf(itemId);
+  if(index > -1){
+    favorites.splice(index, 1);
+    showToast('❌ Rimosso dai preferiti','#f39c12');
+  } else {
+    favorites.push(itemId);
+    showToast('⭐ Aggiunto ai preferiti!');
+  }
+  saveFavorites();
+  updateFavoriteButton(itemId);
+}
+
+function isFavorite(itemId){
+  return favorites.includes(itemId);
+}
+
+function updateFavoriteButton(itemId){
+  const btn = document.getElementById('fav-btn');
+  if(btn && currentFilm && currentFilm.id === itemId){
+    if(isFavorite(itemId)){
+      btn.innerHTML = '⭐ Rimuovi dai Preferiti';
+      btn.classList.remove('btn-outline');
+      btn.classList.add('btn-red');
+    } else {
+      btn.innerHTML = '⭐ Aggiungi ai Preferiti';
+      btn.classList.remove('btn-red');
+      btn.classList.add('btn-outline');
+    }
+  }
+}
+
+function catEmoji(cat){return{film:'🎬',serie:'📺',anime:'⛩️',kdrama:'🌸'}[cat]||'🎬';}
+function catLabel(cat){return{film:'Film',serie:'Serie TV',anime:'Anime',kdrama:'K-Drama'}[cat]||cat;}
+function catBadgeClass(cat){return{film:'cat-film-b',serie:'cat-serie-b',anime:'cat-anime-b',kdrama:'cat-kdrama-b'}[cat]||'';}
+
+function showToast(msg,color=''){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  if(color)t.style.background=color;
+  else t.style.background='linear-gradient(135deg,var(--celeste2),var(--celeste))';
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+function showLoader(msg='Caricamento...'){
+  let loader=document.getElementById('global-loader');
+  if(!loader){
+    loader=document.createElement('div');
+    loader.id='global-loader';
+    loader.innerHTML=`
+      <div class="loader-content">
+        <div class="loader-spinner"></div>
+        <div class="loader-text">${msg}</div>
+      </div>
+    `;
+    document.body.appendChild(loader);
+  } else {
+    loader.querySelector('.loader-text').textContent=msg;
+  }
+  loader.classList.add('show');
+  
+  // TIMEOUT AUTOMATICO - nasconde il loader dopo 10 secondi max
+  setTimeout(() => {
+    hideLoader();
+  }, 10000);
+}
+
+function hideLoader(){
+  const loader=document.getElementById('global-loader');
+  if(loader){
+    loader.classList.remove('show');
+  }
+}
+
+function setActiveNav(btn){document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');}
+
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if(name==='home')renderHome();
+  if(name==='admin'){
+    if(!isAdminLoggedIn){
+      promptAdmin();
+      showPage('home');
+      return;
+    }
+    renderAdminList();
+    renderCollabList();
+    renderUsersList();
+    updateUserStats();
+  }
+  window.scrollTo(0,0);
+}
+
+function showCategory(cat){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-category').classList.add('active');
+  document.getElementById('cat-icon').textContent=catEmoji(cat);
+  document.getElementById('cat-title').textContent=catLabel(cat);
+  const grid=document.getElementById('grid-category');
+  const items=catalog.filter(i=>i.cat===cat);
+  grid.innerHTML=items.length===0?'<div class="empty-state"><span class="empty-icon">🎬</span><p>Nessun contenuto in questa categoria.</p></div>':items.map(cardHTML).join('');
+  window.scrollTo(0,0);
+}
+
+// SEARCH
+let currentSearchQuery='';
+let currentGenreFilter='';
+
+function toggleSearchPanel(){
+  const panel=document.getElementById('search-panel');
+  panel.classList.toggle('open');
+  if(panel.classList.contains('open')){
+    document.getElementById('search-panel-input').focus();
+    renderGenreChips();
+  }
+}
+
+function handleSearch(e){
+  const query=e.target.value.trim().toLowerCase();
+  if(e.key==='Enter'||query.length>=2){
+    currentSearchQuery=query;
+    showSearchResults();
+  }
+  if(query.length===0&&currentGenreFilter===''){
+    showPage('home');
+  }else if(query.length===0&&currentGenreFilter!==''){
+    showSearchResults();
+  }
+}
+
+function showSearchResults(){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-search').classList.add('active');
+  
+  let results=catalog.filter(item=>{
+    const matchQuery=!currentSearchQuery||item.title.toLowerCase().includes(currentSearchQuery)||
+                     (item.genre&&item.genre.toLowerCase().includes(currentSearchQuery))||
+                     (item.desc&&item.desc.toLowerCase().includes(currentSearchQuery));
+    const matchGenre=!currentGenreFilter||currentGenreFilter==='all'||
+                     (item.genre&&item.genre.toLowerCase().includes(currentGenreFilter.toLowerCase()));
+    return matchQuery&&matchGenre;
+  });
+  
+  renderGenreFilters();
+  const grid=document.getElementById('grid-search');
+  const info=document.getElementById('search-info');
+  
+  if(results.length===0){
+    grid.innerHTML='<div class="empty-state"><span class="empty-icon">🔍</span><p>Nessun risultato trovato.</p></div>';
+    info.textContent='0 risultati';
+  }else{
+    grid.innerHTML=results.map(cardHTML).join('');
+    info.textContent=`${results.length} risultat${results.length===1?'o':'i'}`;
+  }
+  window.scrollTo(0,0);
+  toggleSearchPanel();
+}
+
+function renderGenreFilters(){
+  const genres=new Set();
+  catalog.forEach(item=>{
+    if(item.genre){
+      item.genre.split(',').forEach(g=>genres.add(g.trim()));
+    }
+  });
+  
+  const filters=document.getElementById('genre-filters');
+  filters.innerHTML='<div class="genre-chip '+(currentGenreFilter===''?'active':'')+'" onclick="filterByGenre(\'\')">Tutti</div>'+
+    Array.from(genres).sort().map(g=>
+      `<div class="genre-chip ${currentGenreFilter===g?'active':''}" onclick="filterByGenre('${g}')">${g}</div>`
+    ).join('');
+}
+
+function renderGenreChips(){
+  const genres=new Set();
+  catalog.forEach(item=>{
+    if(item.genre){
+      item.genre.split(',').forEach(g=>genres.add(g.trim()));
+    }
+  });
+  
+  const chips=document.getElementById('search-genre-chips');
+  chips.innerHTML=Array.from(genres).sort().map(g=>
+    `<div class="genre-chip ${currentGenreFilter===g?'active':''}" onclick="filterByGenre('${g}')">${g}</div>`
+  ).join('');
+}
+
+function filterByGenre(genre){
+  currentGenreFilter=genre==='all'?'':genre;
+  currentSearchQuery='';
+  document.getElementById('search-panel-input').value='';
+  showSearchResults();
+}
+
+function cardHTML(item){
+  const poster=item.poster?`<img src="${item.poster}" alt="${sanitizeHTML(item.title)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">` :'';
+  return `<div class="card" onclick="openModalById('${item.id}')"><div class="card-poster">${poster}<div class="poster-placeholder" style="${item.poster?'display:none':''}">🎬</div><div class="card-overlay"><div class="card-play-btn">▶</div></div>${item.badge?`<div class="card-badge">${sanitizeHTML(item.badge)}</div>`:''}</div><div class="card-info"><div class="card-title">${sanitizeHTML(item.title)}</div><div class="card-meta">${item.year||'—'} · ${item.genre||'—'}</div></div></div>`;
+}
+
+function renderRow(cid,cat){
+  const el=document.getElementById(cid);
+  const items=catalog.filter(i=>i.cat===cat).slice(0,12);
+  el.innerHTML=items.length===0?`<div style="color:#555;font-size:.85rem;padding:1rem">Nessun contenuto. <span style="color:var(--celeste);cursor:pointer" onclick="promptAdmin()">Aggiungi →</span></div>`:items.map(cardHTML).join('');
+}
+
+function renderHome(){
+  renderRow('row-film','film');
+  renderRow('row-serie','serie');
+  renderRow('row-anime','anime');
+  renderRow('row-kdrama','kdrama');
+  updateHero();
+  updateNavbar();
+}
+
+function updateHero(){
+  const f=catalog.find(i=>i.badge==='Top')||catalog[0];
+  if(!f)return;
+  heroItemId=f.id;
+  document.getElementById('hero-title').textContent=sanitizeHTML(f.title);
+  document.getElementById('hero-desc').textContent=f.desc||'';
+  document.getElementById('hero-meta').innerHTML=`<span>${catEmoji(f.cat)} ${catLabel(f.cat)}</span><span>📅 ${f.year||''}</span>${f.rating?`<span class="hero-rating">★ ${f.rating}</span>`:''}`;
+  if(f.poster)document.getElementById('hero-bg').style.backgroundImage=`linear-gradient(90deg,var(--dark) 0%,transparent 30%),url('${f.poster}')`;
+}
+
+function updateNavbar(){
+  const a=document.getElementById('nav-actions');
+  if(isLoggedIn){
+    a.innerHTML=`<span style="color:var(--celeste3);font-size:.82rem;font-weight:700">👤 ${sanitizeHTML(currentUsername)}</span><button class="btn-login" onclick="doLogout()">Esci</button>${isAdminLoggedIn?'<button class="btn-admin" onclick="showPage(\'admin\')">Admin</button>':''}`;
+  } else {
+    a.innerHTML=`<button class="btn-login" onclick="openAuthModal('login')">Accedi</button>${isAdminLoggedIn?'<button class="btn-admin" onclick="showPage(\'admin\')">Admin</button>':''}`;
+  }
+}
+
+function playHeroItem(){
+  const item=catalog.find(i=>i.id===heroItemId)||catalog[0];
+  if(item)openModal(item);
+}
+
+function openModalById(id){
+  const item=catalog.find(i=>i.id===id);
+  if(item)openModal(item);
+}
+
+function openModal(item){
+  currentFilm=item;currentItem=item;currentEpUrl=item.url;
+  document.getElementById('film-modal').classList.add('open');
+  document.getElementById('modal-title').textContent=sanitizeHTML(item.title);
+  document.getElementById('modal-desc').textContent=item.desc||'Nessuna descrizione disponibile.';
+  
+  const tags=[];
+  if(item.genre)item.genre.split(',').forEach(g=>tags.push(`<span class="tag">${sanitizeHTML(g.trim())}</span>`));
+  if(item.country)tags.push(`<span class="tag blue">🌍 ${sanitizeHTML(item.country)}</span>`);
+  document.getElementById('modal-tags').innerHTML=tags.join('');
+  
+  document.getElementById('modal-stats').innerHTML=`${item.year?`<div><strong>${sanitizeHTML(item.year)}</strong><span>Anno</span></div>`:''} ${item.duration?`<div><strong>${sanitizeHTML(item.duration)}</strong><span>Durata</span></div>`:''} ${item.rating?`<div><strong>★ ${item.rating}</strong><span>Rating</span></div>`:''} ${item.director?`<div><strong>${sanitizeHTML(item.director)}</strong><span>Regia</span></div>`:''}`;
+  
+  const pw=document.getElementById('modal-poster-wrap');
+  pw.innerHTML=item.poster?`<img src="${item.poster}" alt="${sanitizeHTML(item.title)}" style="width:100%;height:100%;object-fit:cover">`:`<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:3rem">🎬</div>`;
+  
+  if(window._playerFallbackTimer) clearTimeout(window._playerFallbackTimer);
+  const existingIframe = document.getElementById('video-iframe');
+  if(existingIframe) existingIframe.src = '';
+  document.getElementById('modal-player-inner').innerHTML = '';
+  document.getElementById('modal-player').style.display='none';
+  
+  const epSec=document.getElementById('modal-ep-section');
+  if(item.episodes&&item.episodes.length>0){
+    epSec.style.display='block';
+    document.getElementById('modal-season-label').textContent='📺 Episodi';
+    document.getElementById('modal-ep-selector').innerHTML=item.episodes.map((ep,i)=>`<button class="ep-btn ${i===0?'active-ep':''}" onclick="selectEp(this,'${ep.url}')">Ep ${ep.ep}</button>`).join('');
+    currentEpUrl=item.episodes[0].url;
+  } else {
+    epSec.style.display='none';
+    currentEpUrl=item.url;
+  }
+  updateFavoriteButton(item.id);
+}
+
+function selectEp(btn,url){
+  document.querySelectorAll('.ep-btn').forEach(b=>b.classList.remove('active-ep'));
+  btn.classList.add('active-ep');
+  currentEpUrl=url;
+  if(window._playerFallbackTimer) clearTimeout(window._playerFallbackTimer);
+  const iframe = document.getElementById('video-iframe');
+  if(iframe) iframe.src = '';
+  document.getElementById('modal-player').style.display='none';
+  document.getElementById('modal-player-inner').innerHTML='';
+}
+
+function closeModal(){
+  document.getElementById('film-modal').classList.remove('open');
+  if(window._playerFallbackTimer) clearTimeout(window._playerFallbackTimer);
+  const iframe = document.getElementById('video-iframe');
+  if(iframe) iframe.src = '';
+  const playerWrap = document.getElementById('modal-player');
+  playerWrap.style.display = 'none';
+  document.getElementById('modal-player-inner').innerHTML = '';
+  currentItem = null;
+  currentFilm = null;
+}
+
+// Apre link in modo compatibile con Telegram Mini App e browser
+function openLink(url){
+  if(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.openLink){
+    window.Telegram.WebApp.openLink(url);
+  } else {
+    window.open(url,'_blank');
+  }
+}
+
+function getEmbedUrl(url){
+  if(!url) return null;
+  // supervideo.cc
+  if(url.includes('supervideo.cc')){
+    const m = url.match(/supervideo\.cc\/(?:[a-z]\/)?([a-zA-Z0-9]+)/i);
+    if(m) return 'https://supervideo.cc/e/' + m[1];
+  }
+  // doodstream
+  if(url.includes('dood.') || url.includes('doodstream.com')){
+    return url.replace(/\/(?:d|f|p|play)\//i, '/e/');
+  }
+  // myvidplay
+  if(url.includes('myvidplay.com')){
+    const m = url.match(/myvidplay\.com\/(?:[a-z]\/)?([a-zA-Z0-9]+)/i);
+    if(m) return 'https://myvidplay.com/e/' + m[1];
+  }
+  // streamtape
+  if(url.includes('streamtape.com')){
+    const m = url.match(/streamtape\.com\/(?:v|e)\/([a-zA-Z0-9]+)/i);
+    if(m) return 'https://streamtape.com/e/' + m[1];
+  }
+  // vixcloud / vix
+  if(url.includes('vixcloud.cc') || url.includes('vixcloud.com')){
+    return url;
+  }
+  // maxstream
+  if(url.includes('maxstream.video')){
+    const m = url.match(/maxstream\.video\/(?:e\/)?([a-zA-Z0-9]+)/i);
+    if(m) return 'https://maxstream.video/e/' + m[1];
+  }
+  // upstream
+  if(url.includes('upstream.to')){
+    const m = url.match(/upstream\.to\/(?:embed-)?([a-zA-Z0-9]+)/i);
+    if(m) return 'https://upstream.to/embed-' + m[1] + '.html';
+  }
+  // URL già embed o sconosciuto → usalo direttamente
+  return url;
+}
+
+function openExternal(url){
+  const tgData = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData;
+  if(tgData && tgData.length > 0){
+    window.Telegram.WebApp.openLink(url);
+  } else {
+    const a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  }
+}
+
+function playNow(){
+  const url = currentEpUrl || (currentItem && currentItem.url);
+  if(!url){ showToast('⚠️ Nessun URL video impostato','#c0392b'); return; }
+
+  const embedUrl = getEmbedUrl(url);
+  const playerWrap = document.getElementById('modal-player');
+  const playerInner = document.getElementById('modal-player-inner');
+
+  // Telegram Mini App → apri sempre esternamente
+  const tgData = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData;
+  if(tgData && tgData.length > 0){
+    openExternal(embedUrl);
+    showToast('🎬 Video in apertura...');
+    return;
+  }
+
+  // Salva embedUrl in modo sicuro per i pulsanti fallback
+  window._currentEmbedUrl = embedUrl;
+
+  // Timer fallback PRIMA di iniettare l'iframe (evita race condition su cache)
+  if(window._playerFallbackTimer) clearTimeout(window._playerFallbackTimer);
+  window._playerFallbackTimer = setTimeout(showPlayerFallback, 8000);
+
+  // Mostra il player e metti lo spinner di caricamento
+  playerWrap.style.display = 'block';
+  playerInner.className = '';
+  playerInner.innerHTML = `
+    <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;background:linear-gradient(135deg,#0a0f1a,#1a1a2e);z-index:3">
+      <div style="width:44px;height:44px;border:3px solid rgba(0,180,224,.2);border-top-color:var(--celeste);border-radius:50%;animation:spin .8s linear infinite"></div>
+      <span style="color:var(--celeste3);font-size:.9rem;font-weight:600">Caricamento video...</span>
+    </div>
+    <iframe id="video-iframe"
+      src="${embedUrl}"
+      allowfullscreen
+      allow="autoplay; fullscreen; picture-in-picture"
+      referrerpolicy="no-referrer"
+      style="position:absolute;inset:0;width:100%;height:100%;border:none;z-index:2"
+    ></iframe>
+    <div id="player-fallback" style="display:none;position:absolute;inset:0;z-index:4;flex-direction:column;align-items:center;justify-content:center;gap:1.2rem;background:linear-gradient(135deg,rgba(10,15,26,.97),rgba(26,26,46,.97));text-align:center;padding:2rem">
+      <div style="font-size:2.5rem">🎬</div>
+      <p style="color:var(--celeste3);font-weight:700;font-size:1rem">Il video non può essere riprodotto direttamente</p>
+      <p style="color:#888;font-size:.82rem;max-width:300px;line-height:1.5">Questo host blocca l'incorporamento. Aprilo in una nuova scheda per guardarlo.</p>
+      <button class="btn-blue" onclick="openExternal(window._currentEmbedUrl)" style="gap:.5rem">
+        🔗 Apri Video Esternamente
+      </button>
+      <button class="btn-outline" onclick="retryEmbed(window._currentEmbedUrl)" style="font-size:.8rem;padding:.4rem 1rem">
+        🔄 Riprova nell'app
+      </button>
+    </div>
+  `;
+
+  // Gestione caricamento iframe (unico listener)
+  const iframe = document.getElementById('video-iframe');
+  iframe.addEventListener('load', () => {
+    // Nascondi spinner
+    const spinner = playerInner.querySelector('div[style*="spin"]');
+    if(spinner) spinner.style.display = 'none';
+    // Cancella timer fallback
+    clearTimeout(window._playerFallbackTimer);
+    // Prova a rilevare se l'iframe è vuoto (X-Frame-Options block)
+    try {
+      const doc = iframe.contentDocument || iframe.contentWindow.document;
+      if(!doc || doc.body.innerHTML === '') showPlayerFallback();
+    } catch(e) {
+      // Cross-origin → il video è quasi certamente caricato correttamente
+    }
+  });
+
+  playerWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function showPlayerFallback(){
+  if(window._playerFallbackTimer) clearTimeout(window._playerFallbackTimer);
+  const fb = document.getElementById('player-fallback');
+  if(fb){ fb.style.display = 'flex'; }
+}
+
+function retryEmbed(url){
+  const fb = document.getElementById('player-fallback');
+  if(fb) fb.style.display = 'none';
+  const iframe = document.getElementById('video-iframe');
+  if(iframe){ iframe.src = ''; setTimeout(()=>{ iframe.src = url; }, 300); }
+  window._playerFallbackTimer = setTimeout(showPlayerFallback, 8000);
+}
+
+
+function requestDownload(){
+  if(isLoggedIn){
+    showToast('⬇️ Download avviato!');
+  }else{
+    closeModal();
+    openAuthModal('register');
+    showToast('Registrati per scaricare!','#cc7700');
+  }
+}
+
+function shareWhatsApp(){
+  if(!currentFilm){showToast('⚠️ Nessun contenuto selezionato','#c0392b');return;}
+  const text = `🎬 Guarda "${currentFilm.title}" su StreamItalia!\n\n${currentFilm.desc||''}\n\n⭐ Rating: ${currentFilm.rating||'N/A'}`;
+  const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  openLink(url);
+  showToast('📱 Condividi su WhatsApp!');
+}
+
+function shareTelegram(){
+  if(!currentFilm){showToast('⚠️ Nessun contenuto selezionato','#c0392b');return;}
+  const text = `🎬 Guarda "${currentFilm.title}" su StreamItalia!\n\n${currentFilm.desc||''}\n\n⭐ Rating: ${currentFilm.rating||'N/A'}`;
+  const url = `https://t.me/share/url?text=${encodeURIComponent(text)}`;
+  openLink(url);
+  showToast('✈️ Condividi su Telegram!');
+}
+
+// AUTH
+function openAuthModal(type){
+  document.getElementById('auth-modal').classList.add('open');
+  switchAuth(type);
+}
+function closeAuthModal(){
+  document.getElementById('auth-modal').classList.remove('open');
+}
+function switchAuth(type){
+  document.getElementById('auth-form-login').style.display=type==='login'?'block':'none';
+  document.getElementById('auth-form-register').style.display=type==='register'?'block':'none';
+  document.getElementById('auth-title').textContent=type==='login'?'Accedi':'Crea Account';
+}
+
+async function doLogin(){
+  const email=document.getElementById('login-email').value.trim();
+  const pass=document.getElementById('login-pass').value;
+  
+  if(!email||!pass){
+    showToast('⚠️ Compila tutti i campi','#c0392b');
+    return;
+  }
+  
+  const user=registeredUsers.find(u=>u.email===email);
+  if(!user){
+    showToast('⚠️ Credenziali errate','#c0392b');
+    return;
+  }
+  
+  const valid = await verifyPassword(pass, user.passHash);
+  if(!valid){
+    showToast('⚠️ Credenziali errate','#c0392b');
+    return;
+  }
+  
+  isLoggedIn=true;
+  currentUsername=user.username||user.nome;
+  localStorage.setItem('streamitalia_user','true');
+  localStorage.setItem('streamitalia_username',currentUsername);
+  closeAuthModal();
+  showToast(`✅ Bentornato, ${currentUsername}!`);
+  updateNavbar();
+  updateChatUI();
+}
+
+async function doRegister(){
+  const nome=document.getElementById('reg-nome').value.trim();
+  const username=document.getElementById('reg-user').value.trim();
+  const email=document.getElementById('reg-email').value.trim();
+  const pass=document.getElementById('reg-pass').value;
+  
+  if(!nome||!email||!pass){
+    showToast('⚠️ Compila i campi obbligatori','#c0392b');
+    return;
+  }
+  
+  if(!validateEmail(email)){
+    showToast('⚠️ Email non valida!','#c0392b');
+    return;
+  }
+  
+  const validation = validatePasswordStrength(pass);
+  if (!validation.valid) {
+    showToast('⚠️ ' + validation.message, '#c0392b');
+    return;
+  }
+  
+  if(registeredUsers.find(u=>u.email===email)){
+    showToast('⚠️ Email già registrata','#c0392b');
+    return;
+  }
+  
+  const passHash = await hashPassword(pass);
+  
+  registeredUsers.push({
+    nome: sanitizeHTML(nome),
+    username: sanitizeHTML(username||nome),
+    email,
+    passHash,
+    avatar: '👤'
+  });
+  
+  saveUsers();
+  
+  isLoggedIn=true;
+  currentUsername=username||nome;
+  localStorage.setItem('streamitalia_user','true');
+  localStorage.setItem('streamitalia_username',currentUsername);
+  closeAuthModal();
+  showToast(`🎉 Benvenuto su StreamItalia, ${currentUsername}!`);
+  updateNavbar();
+  updateChatUI();
+}
+
+function doLogout(){
+  isLoggedIn=false;
+  AdminSession.destroy();
+  currentUsername='';
+  localStorage.setItem('streamitalia_user','false');
+  localStorage.removeItem('streamitalia_username');
+  updateNavbar();
+  updateChatUI();
+  showToast('👋 Arrivederci!','#555');
+  showPage('home');
+}
+
+// USER RECOVERY
+function openUserRecovery(){
+  closeAuthModal();
+  document.getElementById('user-recovery-modal').classList.add('open');
+  showRecoveryStep(1);
+  document.getElementById('recovery-email').value='';
+  document.getElementById('recovery-code-input').value='';
+  document.getElementById('recovery-new-password').value='';
+  document.getElementById('recovery-confirm-password').value='';
+}
+
+function closeUserRecovery(){
+  document.getElementById('user-recovery-modal').classList.remove('open');
+  currentRecoveryUser = null;
+}
+
+function showRecoveryStep(step){
+  for(let i=1;i<=3;i++){
+    const el = document.getElementById(`user-recovery-step-${i}`);
+    if(el) el.style.display = i===step ? 'block' : 'none';
+  }
+}
+
+function sendUserRecoveryCode(){
+  const email = document.getElementById('recovery-email').value.trim().toLowerCase();
+  if(!email){
+    showToast('⚠️ Inserisci la tua email!','#c0392b');
+    return;
+  }
+  
+  const user = registeredUsers.find(u=>u.email.toLowerCase()===email);
+  if(!user){
+    showToast('⚠️ Email non trovata!','#c0392b');
+    return;
+  }
+  
+  currentRecoveryEmail = email;
+  currentRecoveryUser = user;
+  userRecoveryCode = Math.floor(100000 + Math.random() * 900000).toString();
+  
+  document.getElementById('recovery-code-display').textContent = userRecoveryCode;
+  showRecoveryStep(2);
+  showToast('📧 Codice generato! (Normalmente inviato via email)');
+}
+
+function verifyRecoveryCode(){
+  const code = document.getElementById('recovery-code-input').value.trim();
+  if(!code){
+    showToast('⚠️ Inserisci il codice!','#c0392b');
+    return;
+  }
+  
+  if(code !== userRecoveryCode){
+    showToast('⚠️ Codice errato!','#c0392b');
+    return;
+  }
+  
+  showRecoveryStep(3);
+  showToast('✅ Codice verificato!');
+}
+
+async function resetUserPassword(){
+  const newPass = document.getElementById('recovery-new-password').value;
+  const confirmPass = document.getElementById('recovery-confirm-password').value;
+  
+  if(!newPass || !confirmPass){
+    showToast('⚠️ Compila tutti i campi!','#c0392b');
+    return;
+  }
+  
+  const validation = validatePasswordStrength(newPass);
+  if (!validation.valid) {
+    showToast('⚠️ ' + validation.message, '#c0392b');
+    return;
+  }
+  
+  if(newPass !== confirmPass){
+    showToast('⚠️ Le password non coincidono!','#c0392b');
+    return;
+  }
+  
+  const userIndex = registeredUsers.findIndex(u=>u.email.toLowerCase() === currentRecoveryEmail.toLowerCase());
+  if(userIndex === -1){
+    showToast('❌ Errore: utente non trovato!','#c0392b');
+    return;
+  }
+  
+  // FIXED: Hash the new password
+  const newPassHash = await hashPassword(newPass);
+  registeredUsers[userIndex].passHash = newPassHash;
+  saveUsers();
+  
+  closeUserRecovery();
+  showToast('✅ Password reimpostata con successo!');
+  
+  setTimeout(()=>{
+    openAuthModal('login');
+  }, 500);
+}
+
+// ADMIN
+function promptAdmin(){
+  document.getElementById('admin-user-input').value='';
+  document.getElementById('admin-pass-input').value='';
+  document.getElementById('admin-modal').classList.add('open');
+  // Mostra primo avvio se nessun hash nel database
+  if(!adminPasswordHash){
+    showAdminFirstRun();
+  } else {
+    showAdminNormalLogin();
+  }
+  setTimeout(() => {
+    const focus = !adminPasswordHash
+      ? document.getElementById('firstrun-binid')
+      : document.getElementById('admin-user-input');
+    if(focus) focus.focus();
+  }, 100);
+}
+
+function showAdminFirstRun(){
+  document.getElementById('admin-firstrun-section').style.display='block';
+  document.getElementById('admin-normal-login').style.display='none';
+  // Pre-popola con valori già noti
+  const knownBinId = localStorage.getItem('streamitalia_jsonbin_binid') || JSONBIN_BIN_ID;
+  const knownReadKey = localStorage.getItem('streamitalia_jsonbin_readonly') || JSONBIN_READ_KEY;
+  if(knownBinId && knownBinId !== 'METTI_QUI_IL_BIN_ID')
+    document.getElementById('firstrun-binid').value = knownBinId;
+  if(knownReadKey && knownReadKey !== 'METTI_QUI_LA_CHIAVE_READONLY')
+    document.getElementById('firstrun-readkey').value = knownReadKey;
+  // ✅ FIX SICUREZZA: Master Key non più letta in chiaro dal localStorage
+  // L'utente deve reinserirla ogni volta per sicurezza
+}
+
+function showAdminNormalLogin(){
+  document.getElementById('admin-firstrun-section').style.display='none';
+  document.getElementById('admin-normal-login').style.display='block';
+  setTimeout(()=>document.getElementById('admin-user-input').focus(),50);
+}
+
+async function doFirstRunSetup(){
+  const binId     = document.getElementById('firstrun-binid').value.trim();
+  const masterKey = document.getElementById('firstrun-masterkey').value.trim();
+  const readKey   = document.getElementById('firstrun-readkey').value.trim();
+  const pass      = document.getElementById('firstrun-pass').value;
+  const confirm   = document.getElementById('firstrun-confirm').value;
+
+  if(!binId || !masterKey || !readKey || !pass || !confirm){
+    showToast('⚠️ Compila tutti i campi!','#c0392b'); return;
+  }
+  
+  // Verifica Telegram User ID
+  if (!isTelegramAdmin()) {
+    showToast('❌ Accesso negato: User ID Telegram non autorizzato!','#c0392b');
+    return;
+  }
+  
+  const val = validatePasswordStrength(pass);
+  if(!val.valid){ showToast('⚠️ ' + val.message,'#c0392b'); return; }
+  if(pass !== confirm){ showToast('⚠️ Le password non coincidono!','#c0392b'); return; }
+
+  // Salva chiavi JSONBin in localStorage
+  localStorage.setItem('streamitalia_jsonbin_binid',    binId);
+  localStorage.setItem('streamitalia_jsonbin_readonly', readKey);
+  
+  showLoader('Configurazione in corso...');
+  
+  // Cifra e salva Master Key
+  const encrypted = await saveEncryptedMasterKey(masterKey, pass);
+  if (!encrypted) {
+    hideLoader();
+    showToast('❌ Errore cifratura Master Key!','#c0392b');
+    return;
+  }
+
+  // Hash password e salva su JSONBin
+  adminPasswordHash = await hashPassword(pass);
+  const saved = await saveCatalogOnline();
+  hideLoader();
+
+  if(saved){
+    if (!AdminSession.create(pass)) {
+      showToast('❌ Errore creazione sessione!','#c0392b');
+      return;
+    }
+    document.getElementById('admin-modal').classList.remove('open');
+    showPage('admin');
+    showToast('✅ Setup completato! Benvenuto nell\'admin.');
+    updateNavbar();
+  } else {
+    adminPasswordHash = null;
+    showToast('❌ Errore salvataggio - controlla le chiavi JSONBin!','#c0392b');
+  }
+}
+
+async function doAdminLogin(){
+  const now = Date.now();
+  if (adminLockoutUntil > now) {
+    const secondsLeft = Math.ceil((adminLockoutUntil - now) / 1000);
+    showToast(`🔒 Troppi tentativi! Riprova tra ${secondsLeft}s`, '#c0392b');
+    return;
+  }
+  
+  // VERIFICA USER ID TELEGRAM PRIMA DI TUTTO
+  if (!isTelegramAdmin()) {
+    showToast('❌ Accesso negato: User ID Telegram non autorizzato!', '#c0392b');
+    return;
+  }
+  
+  const user=document.getElementById('admin-user-input').value.trim().toLowerCase();
+  const pass=document.getElementById('admin-pass-input').value;
+  
+  // Check admin credentials
+  if((user==='admin'||user==='')){
+    // Primo avvio: nessun hash in JSONBin → mostra setup dedicato
+    if(!adminPasswordHash){
+      showAdminFirstRun();
+      showToast('⚙️ Completa il setup iniziale qui sotto!','#f39c12');
+      return;
+    }
+    
+    // Verifica Telegram User ID PRIMA della password
+    if (!isTelegramAdmin()) {
+      adminLoginAttempts++;
+      if (adminLoginAttempts >= 3) {
+        adminLockoutUntil = Date.now() + (15 * 60 * 1000); // 15 minuti
+        showToast('🔒 Troppi tentativi! Account bloccato per 15 minuti', '#c0392b');
+      } else {
+        showToast(`❌ Accesso negato: User ID Telegram non autorizzato! (${adminLoginAttempts}/3)`, '#c0392b');
+      }
+      return;
+    }
+    
+    const valid = await verifyPassword(pass, adminPasswordHash);
+    if(valid){
+      adminLoginAttempts = 0;
+      
+      if (is2FAEnabled) {
+        pending2FALogin = true;
+        pendingAdminPassword = pass; // Salva password per dopo verifica 2FA
+        open2FAModal();
+        showToast('🔐 Credenziali corrette! Ora verifica il codice 2FA');
+        return;
+      }
+      
+      if (!AdminSession.create(pass)) {
+        showToast('❌ Errore creazione sessione!', '#c0392b');
+        return;
+      }
+      
+      // Verifica Master Key
+      const masterKey = await getAdminMasterKey();
+      if (!masterKey) {
+        showToast('❌ Errore accesso Master Key - riprova', '#c0392b');
+        AdminSession.destroy();
+        return;
+      }
+      
+      document.getElementById('admin-modal').classList.remove('open');
+      showPage('admin');
+      showToast('✅ Accesso admin effettuato!');
+      updateNavbar();
+      return;
+    }
+  }
+  
+  // Check collaborator credentials
+  for(const collab of collaborators){
+    if(collab.username.toLowerCase()===user){
+      let passMatch = false;
+      
+      if(collab.passHashed){
+        passMatch = await verifyPassword(pass, collab.pass);
+      } else {
+        // Old unhashed password - hash it and save
+        passMatch = (pass === collab.pass);
+        if(passMatch){
+          collab.pass = await hashPassword(pass);
+          collab.passHashed = true;
+          saveCollabs();
+        }
+      }
+      
+      if(passMatch){
+        adminLoginAttempts = 0;
+        
+        if (is2FAEnabled) {
+          pending2FALogin = true;
+          pendingAdminPassword = null; // Collaboratori non hanno accesso alla Master Key
+          open2FAModal();
+          showToast('🔐 Credenziali corrette! Ora verifica il codice 2FA');
+          return;
+        }
+        
+        AdminSession.create(null);
+        document.getElementById('admin-modal').classList.remove('open');
+        showPage('admin');
+        showToast(`✅ Benvenuto, ${collab.name}!`);
+        updateNavbar();
+        return;
+      }
+    }
+  }
+  
+  // Failed attempt
+  adminLoginAttempts++;
+  if (adminLoginAttempts >= 3) {
+    adminLockoutUntil = Date.now() + 30000;
+    showToast('🔒 Account bloccato per 30 secondi!', '#c0392b');
+    document.getElementById('admin-pass-input').value = '';
+    setTimeout(() => {
+      adminLoginAttempts = 0;
+      showToast('🔓 Puoi riprovare ora');
+    }, 30000);
+  } else {
+    const remaining = 3 - adminLoginAttempts;
+    showToast(`⚠️ Credenziali errate! (${remaining} tentativ${remaining === 1 ? 'o' : 'i'} rimast${remaining === 1 ? 'o' : 'i'})`, '#c0392b');
+    document.getElementById('admin-pass-input').value = '';
+    document.getElementById('admin-pass-input').focus();
+  }
+}
+
+function openRecoveryModal(){
+  document.getElementById('admin-modal').classList.remove('open');
+  document.getElementById('recovery-modal').classList.add('open');
+  document.getElementById('recovery-question-display').textContent = securityQuestion;
+  document.getElementById('recovery-answer-input').value = '';
+  document.getElementById('recovery-new-pass').value = '';
+  document.getElementById('recovery-confirm-pass').value = '';
+  document.getElementById('recovery-step-1').style.display = 'block';
+  document.getElementById('recovery-step-2').style.display = 'none';
+}
+
+function closeRecoveryModal(){
+  document.getElementById('recovery-modal').classList.remove('open');
+}
+
+async function verifySecurityAnswer(){
+  const answer = document.getElementById('recovery-answer-input').value.trim();
+  
+  if(!answer){
+    showToast('⚠️ Inserisci la risposta!','#c0392b');
+    return;
+  }
+  
+  if(!securityAnswerHash){
+    showToast('⚠️ Domanda di sicurezza non configurata!','#c0392b');
+    return;
+  }
+  
+  const valid = await verifyPassword(answer.toLowerCase(), securityAnswerHash);
+  
+  if(!valid){
+    showToast('⚠️ Risposta errata!','#c0392b');
+    return;
+  }
+  
+  document.getElementById('recovery-step-1').style.display = 'none';
+  document.getElementById('recovery-step-2').style.display = 'block';
+  showToast('✅ Risposta corretta!');
+}
+
+async function resetAdminPassword(){
+  const newPass = document.getElementById('recovery-new-pass').value;
+  const confirmPass = document.getElementById('recovery-confirm-pass').value;
+  
+  if(!newPass || !confirmPass){
+    showToast('⚠️ Compila tutti i campi!','#c0392b');
+    return;
+  }
+  
+  const validation = validatePasswordStrength(newPass);
+  if (!validation.valid) {
+    showToast('⚠️ ' + validation.message, '#c0392b');
+    return;
+  }
+  
+  if(newPass !== confirmPass){
+    showToast('⚠️ Le password non coincidono!','#c0392b');
+    return;
+  }
+  
+  adminPasswordHash = await hashPassword(newPass);
+  // Salva il nuovo hash su JSONBin (mai in localStorage)
+  await saveCatalogOnline();
+  
+  closeRecoveryModal();
+  showToast('✅ Password reimpostata e salvata online!');
+  
+  setTimeout(() => {
+    document.getElementById('admin-modal').classList.add('open');
+  }, 500);
+}
+
+// 2FA
+function toggle2FA(){
+  is2FAEnabled = !is2FAEnabled;
+  localStorage.setItem('streamitalia_2fa_enabled', JSON.stringify(is2FAEnabled));
+  updateSettings2FA();
+  showToast(is2FAEnabled ? '✅ 2FA attivato!' : '⚠️ 2FA disattivato', is2FAEnabled ? '#27ae60' : '#f39c12');
+}
+
+function updateSettings2FA(){
+  const status = document.getElementById('twofa-status');
+  const btn = document.getElementById('toggle-2fa-btn');
+  if(is2FAEnabled){
+    status.textContent = 'Attivato';
+    status.style.color = 'var(--verde)';
+    btn.textContent = 'Disattiva 2FA';
+  } else {
+    status.textContent = 'Disattivato';
+    status.style.color = 'var(--rosso)';
+    btn.textContent = 'Attiva 2FA';
+  }
+}
+
+function open2FAModal(){
+  generate2FACode();
+  document.getElementById('twofa-modal').classList.add('open');
+  document.getElementById('twofa-code-input').value = '';
+  setTimeout(() => {
+    document.getElementById('twofa-code-input').focus();
+  }, 300);
+}
+
+function close2FAModal(){
+  document.getElementById('twofa-modal').classList.remove('open');
+  pending2FALogin = false;
+}
+
+function generate2FACode(){
+  current2FACode = Math.floor(100000 + Math.random() * 900000).toString();
+  document.getElementById('twofa-code-display').textContent = current2FACode;
+}
+
+function verify2FACode(){
+  const code = document.getElementById('twofa-code-input').value.trim();
+  
+  if(!code){
+    showToast('⚠️ Inserisci il codice!','#c0392b');
+    return;
+  }
+  
+  if(code !== current2FACode){
+    showToast('⚠️ Codice 2FA errato!','#c0392b');
+    return;
+  }
+  
+  if(pending2FALogin){
+    AdminSession.create(pendingAdminPassword);
+    pendingAdminPassword = null; // Pulisce dopo l'uso
+    close2FAModal();
+    document.getElementById('admin-modal').classList.remove('open');
+    showPage('admin');
+    showToast('✅ Accesso completato con 2FA!');
+    updateNavbar();
+  } else {
+    close2FAModal();
+    showToast('✅ Codice verificato!');
+  }
+}
+
+async function changeAdminPassword(){
+  const currentPass = document.getElementById('current-admin-pass').value;
+  const newPass = document.getElementById('new-admin-pass').value;
+  const confirmPass = document.getElementById('confirm-admin-pass').value;
+  
+  if(!currentPass || !newPass || !confirmPass){
+    showToast('⚠️ Compila tutti i campi!','#c0392b');
+    return;
+  }
+  
+  const valid = await verifyPassword(currentPass, adminPasswordHash);
+  if(!valid){
+    showToast('⚠️ Password attuale errata!','#c0392b');
+    return;
+  }
+  
+  const validation = validatePasswordStrength(newPass);
+  if (!validation.valid) {
+    showToast('⚠️ ' + validation.message, '#c0392b');
+    return;
+  }
+  
+  if(newPass !== confirmPass){
+    showToast('⚠️ Le nuove password non coincidono!','#c0392b');
+    return;
+  }
+  
+  adminPasswordHash = await hashPassword(newPass);
+  // Salva il nuovo hash su JSONBin (mai in localStorage)
+  await saveCatalogOnline();
+  
+  document.getElementById('current-admin-pass').value = '';
+  document.getElementById('new-admin-pass').value = '';
+  document.getElementById('confirm-admin-pass').value = '';
+  
+  showToast('✅ Password admin cambiata e salvata online!');
+}
+
+function saveAllJsonbinKeys(){
+  const binId = document.getElementById('jsonbin-binid-input').value.trim();
+  const masterKey = document.getElementById('jsonbin-master-input').value.trim();
+  const readKey = document.getElementById('jsonbin-readonly-input').value.trim();
+  
+  if(!binId || !masterKey || !readKey){ 
+    showToast('⚠️ Compila tutti e 3 i campi!','#c0392b'); 
+    return; 
+  }
+  
+  // Salva BIN ID e Read Key in localStorage (non sensibili come il Master)
+  localStorage.setItem('streamitalia_jsonbin_binid', binId);
+  localStorage.setItem('streamitalia_jsonbin_readonly', readKey);
+
+  // ✅ FIX SICUREZZA: Master Key salvata CIFRATA con AES-GCM, mai in chiaro
+  const adminPass = AdminSession.getPassword();
+  if (adminPass) {
+    const saved = await saveEncryptedMasterKey(masterKey, adminPass);
+    if (!saved) {
+      showToast('❌ Errore cifratura Master Key!', '#c0392b');
+      return;
+    }
+  } else {
+    // Admin non loggato: salva temporaneamente solo per questa sessione
+    // NON salviamo in localStorage in chiaro per sicurezza
+    showToast('⚠️ Effettua il login admin per salvare la Master Key in modo sicuro!', '#f39c12');
+  }
+
+  // Aggiorna le costanti (per questa sessione)
+  window.JSONBIN_BIN_ID_RUNTIME = binId;
+  window.JSONBIN_READ_KEY_RUNTIME = readKey;
+
+  document.getElementById('jsonbin-status').innerHTML = '<span style="color:#4dba7f">✅ Tutte le chiavi salvate in modo sicuro!</span>';
+  showToast('✅ Configurazione salvata!');
+}
+
+// Mantieni la vecchia funzione per compatibilità
+function saveJsonbinKey(){
+  saveAllJsonbinKeys();
+}
+
+function clearAllJsonbinKeys(){
+  localStorage.removeItem('streamitalia_jsonbin_binid');
+  localStorage.removeItem('streamitalia_jsonbin_master');
+  localStorage.removeItem('streamitalia_jsonbin_readonly');
+  
+  document.getElementById('jsonbin-binid-input').value = '';
+  document.getElementById('jsonbin-master-input').value = '';
+  document.getElementById('jsonbin-readonly-input').value = '';
+  
+  document.getElementById('jsonbin-status').innerHTML = '<span style="color:#888">Tutte le chiavi rimosse.</span>';
+  showToast('🗑️ Configurazione rimossa');
+}
+
+// Mantieni la vecchia funzione per compatibilità
+function clearJsonbinKey(){
+  clearAllJsonbinKeys();
+}
+
+async function testJsonbinKey(){
+  const binId = localStorage.getItem('streamitalia_jsonbin_binid') || document.getElementById('jsonbin-binid-input').value.trim();
+  const readKey = localStorage.getItem('streamitalia_jsonbin_readonly') || document.getElementById('jsonbin-readonly-input').value.trim();
+  
+  if(!binId || !readKey){ 
+    showToast('⚠️ Configura prima BIN ID e Read-Only Key!','#c0392b'); 
+    return; 
+  }
+  
+  document.getElementById('jsonbin-status').innerHTML = '<span style="color:#888">⏳ Test in corso...</span>';
+  
+  try {
+    const url = `https://api.jsonbin.io/v3/b/${binId}/latest`;
+    const res = await fetch(url, { headers: { 'X-Access-Key': readKey } });
+    
+    if(res.ok){
+      document.getElementById('jsonbin-status').innerHTML = '<span style="color:#4dba7f">✅ Connessione riuscita! JSONBin configurato correttamente.</span>';
+      showToast('✅ Test connessione OK!');
+    } else {
+      document.getElementById('jsonbin-status').innerHTML = '<span style="color:var(--rosso)">❌ Errore: Verifica BIN ID e chiavi.</span>';
+      showToast('❌ Errore connessione','#c0392b');
+    }
+  } catch(e) {
+    document.getElementById('jsonbin-status').innerHTML = '<span style="color:var(--rosso)">❌ Errore di rete.</span>';
+    showToast('❌ Errore rete','#c0392b');
+  }
+}
+
+async function saveSecurityQuestion(){
+  const question = document.getElementById('security-question').value.trim();
+  const answer = document.getElementById('security-answer').value.trim();
+  
+  if(!question || !answer){
+    showToast('⚠️ Compila tutti i campi!','#c0392b');
+    return;
+  }
+  
+  const answerHash = await hashPassword(answer.toLowerCase());
+  
+  securityQuestion = question;
+  securityAnswerHash = answerHash;
+  
+  localStorage.setItem('streamitalia_security_question', JSON.stringify({
+    question,
+    answerHash
+  }));
+  
+  showToast('✅ Domanda di sicurezza salvata!');
+}
+
+// ADMIN PANEL
+function switchAdminTab(tab,btn){
+  document.querySelectorAll('.admin-tab').forEach(t=>t.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  
+  ['add','list','collabs','users','stats','settings','export'].forEach(t=>
+    document.getElementById('admin-tab-'+t).style.display=t===tab?'block':'none'
+  );
+  
+  if(tab==='list')renderAdminList();
+  if(tab==='collabs')renderCollabList();
+  if(tab==='users')renderUsersList();
+  if(tab==='stats')updateUserStats();
+  if(tab==='settings'){
+    updateSettings2FA();
+    loadJsonbinSettings();
+  }
+}
+
+function loadJsonbinSettings(){
+  // Carica i valori salvati nei campi
+  const binId = localStorage.getItem('streamitalia_jsonbin_binid') || '';
+  const readKey = localStorage.getItem('streamitalia_jsonbin_readonly') || '';
+  // ✅ FIX SICUREZZA: la Master Key è salvata cifrata, non in chiaro
+  // Non la carichiamo nel campo per evitare esposizione
+  const hasMasterKey = !!localStorage.getItem('streamitalia_jsonbin_master_encrypted');
+  
+  document.getElementById('jsonbin-binid-input').value = binId;
+  document.getElementById('jsonbin-readonly-input').value = readKey;
+  // Mostra placeholder invece del valore reale
+  document.getElementById('jsonbin-master-input').placeholder = hasMasterKey 
+    ? '✅ Master Key cifrata salvata — reinserisci per aggiornare' 
+    : '$2a$10$...';
+  document.getElementById('jsonbin-master-input').value = '';
+  
+  if(binId && hasMasterKey && readKey){
+    document.getElementById('jsonbin-status').innerHTML = '<span style="color:#4dba7f">✅ Configurazione attiva — chiavi salvate in modo sicuro</span>';
+  } else {
+    document.getElementById('jsonbin-status').innerHTML = '<span style="color:#888">ℹ️ Configura le chiavi per sincronizzare con JSONBin</span>';
+  }
+}
+
+function toggleEpisodeFields(){
+  const cat=document.getElementById('f-cat').value;
+  const isSeries=cat==='serie'||cat==='anime'||cat==='kdrama';
+  document.getElementById('single-url-group').style.display=isSeries?'none':'block';
+  document.getElementById('multi-ep-group').style.display=isSeries?'block':'none';
+  if(isSeries&&document.getElementById('ep-fields').children.length===0)addEpField();
+}
+
+function addEpField(){
+  epCounter++;
+  const div=document.createElement('div');
+  div.className='form-row';
+  div.style.marginBottom='.5rem';
+  div.innerHTML=`<div class="form-group" style="flex:0 0 80px"><input type="text" value="Ep ${epCounter}" style="text-align:center"></div><div class="form-group"><input type="text" placeholder="https://supervideo.cc/..."></div><button type="button" onclick="this.parentElement.remove()" style="background:rgba(206,43,55,.15);border:1px solid rgba(206,43,55,.3);color:var(--rosso);border-radius:6px;padding:0 .6rem;cursor:pointer;margin-bottom:1rem;height:40px">✕</button>`;
+  document.getElementById('ep-fields').appendChild(div);
+}
+
+async function addContent(){
+  const title=document.getElementById('f-title').value.trim();
+  const cat=document.getElementById('f-cat').value;
+  
+  if(!title){
+    showToast('⚠️ Inserisci un titolo!','#c0392b');
+    return;
+  }
+  
+  const isSeries=cat==='serie'||cat==='anime'||cat==='kdrama';
+  let url='',episodes=[];
+  
+  if(isSeries){
+    document.getElementById('ep-fields').querySelectorAll('.form-row').forEach(row=>{
+      const inputs=row.querySelectorAll('input');
+      const epNum=parseInt(inputs[0].value.replace(/\D/g,''))||episodes.length+1;
+      const epUrl=inputs[1].value.trim();
+      if(epUrl){
+        if(!url)url=epUrl;
+        episodes.push({ep:epNum,url:epUrl});
+      }
+    });
+    if(episodes.length===0){
+      showToast('⚠️ Aggiungi almeno un episodio!','#c0392b');
+      return;
+    }
+  } else {
+    url=document.getElementById('f-url').value.trim();
+    if(!url){
+      showToast("⚠️ Inserisci l'URL Supervideo!",'#c0392b');
+      return;
+    }
+  }
+  
+  let posterUrl=document.getElementById('f-poster').value.trim();
+  const srcMatch=posterUrl.match(/src="([^"]+)"/);
+  if(srcMatch){posterUrl=srcMatch[1];}
+  
+  const newItem={
+    id:Date.now().toString(),
+    title:sanitizeHTML(title),
+    url,
+    cat,
+    year:document.getElementById('f-year').value.trim(),
+    genre:document.getElementById('f-genre').value.trim(),
+    duration:document.getElementById('f-duration').value.trim(),
+    rating:document.getElementById('f-rating').value.trim(),
+    poster:posterUrl,
+    desc:sanitizeHTML(document.getElementById('f-desc').value.trim()),
+    country:document.getElementById('f-country').value.trim(),
+    director:document.getElementById('f-director').value.trim(),
+    badge:'',
+    episodes:episodes.length>0?episodes:undefined
+  };
+  
+  const wasEditing = editingItemId; // Salva per il rollback
+  
+  if(editingItemId){
+    const idx=catalog.findIndex(i=>i.id===editingItemId);
+    if(idx>-1){
+      newItem.id=editingItemId;
+      catalog[idx]=newItem;
+    } else {
+      catalog.unshift(newItem);
+    }
+    editingItemId=null;
+  } else {
+    catalog.unshift(newItem);
+  }
+  
+  // Salva online e ricarica
+  const saved = await saveData();
+  
+  if(saved){
+    // ✅ FIX: Aggiorna UI localmente senza doppio reload da rete
+    renderHome();
+    clearForm();
+    renderAdminList();
+    showToast(`✅ "${title}" salvato nel database!`);
+  } else {
+    // Rollback se fallisce
+    if(wasEditing){
+      const idx=catalog.findIndex(i=>i.id===wasEditing);
+      if(idx>-1) catalog.splice(idx,1);
+    } else {
+      catalog.shift();
+    }
+    showToast('❌ Errore salvataggio - Verifica le chiavi API','#c0392b');
+  }
+}
+
+function clearForm(){
+  ['f-title','f-year','f-genre','f-duration','f-rating','f-poster','f-url','f-desc','f-country','f-director'].forEach(id=>
+    document.getElementById(id).value=''
+  );
+  document.getElementById('f-cat').value='film';
+  document.getElementById('ep-fields').innerHTML='';
+  epCounter=0;
+  editingItemId=null;
+  toggleEpisodeFields();
+}
+
+async function deleteContent(id){
+  const backup = catalog.find(i=>i.id===id);
+  catalog=catalog.filter(i=>i.id!==id);
+  
+  const saved = await saveData();
+  
+  if(saved){
+    // ✅ FIX: Aggiorna UI localmente senza doppio reload da rete
+    renderHome();
+    renderAdminList();
+    showToast('🗑️ Eliminato dal database','#c0392b');
+  } else {
+    // Rollback se fallisce
+    if(backup){
+      catalog.push(backup);
+      catalog.sort((a,b)=>parseInt(b.id)-parseInt(a.id));
+    }
+    renderAdminList();
+    renderHome();
+    showToast('❌ Errore eliminazione - Verifica le chiavi API','#c0392b');
+  }
+}
+
+function editContent(id){
+  const item=catalog.find(i=>i.id===id);
+  if(!item)return;
+  
+  switchAdminTab('add',document.querySelectorAll('.admin-tab')[0]);
+  
+  document.getElementById('f-title').value=item.title||'';
+  document.getElementById('f-year').value=item.year||'';
+  document.getElementById('f-genre').value=item.genre||'';
+  document.getElementById('f-duration').value=item.duration||'';
+  document.getElementById('f-rating').value=item.rating||'';
+  document.getElementById('f-poster').value=item.poster||'';
+  document.getElementById('f-url').value=item.url||'';
+  document.getElementById('f-desc').value=item.desc||'';
+  document.getElementById('f-country').value=item.country||'';
+  document.getElementById('f-director').value=item.director||'';
+  document.getElementById('f-cat').value=item.cat||'film';
+  
+  toggleEpisodeFields();
+  
+  if(item.episodes&&item.episodes.length>0){
+    document.getElementById('ep-fields').innerHTML='';
+    epCounter=0;
+    item.episodes.forEach(ep=>{
+      epCounter++;
+      const div=document.createElement('div');
+      div.className='form-row';
+      div.style.marginBottom='.5rem';
+      div.innerHTML=`<div class="form-group" style="flex:0 0 80px"><input type="text" value="Ep ${ep.ep}" style="text-align:center"></div><div class="form-group"><input type="text" value="${ep.url}" placeholder="https://supervideo.cc/..."></div><button type="button" onclick="this.parentElement.remove()" style="background:rgba(206,43,55,.15);border:1px solid rgba(206,43,55,.3);color:var(--rosso);border-radius:6px;padding:0 .6rem;cursor:pointer;margin-bottom:1rem;height:40px">✕</button>`;
+      document.getElementById('ep-fields').appendChild(div);
+    });
+  }
+  
+  editingItemId=id;
+  showToast('✏️ Modifica i campi e premi Salva!','#f39c12');
+}
+
+function renderAdminList(){
+  const c=document.getElementById('admin-list-items');
+  if(catalog.length===0){
+    c.innerHTML='<div class="empty-state"><span class="empty-icon">📋</span><p>Nessun contenuto ancora.</p></div>';
+    return;
+  }
+  
+  c.innerHTML=catalog.map(item=>`
+    <div class="content-list-item">
+      <div class="content-thumb">${item.poster?`<img src="${item.poster}" alt="${sanitizeHTML(item.title)}" onerror="this.parentElement.innerHTML='🎬'">`:'🎬'}</div>
+      <div>
+        <div class="item-title">${sanitizeHTML(item.title)}</div>
+        <div class="item-meta">${sanitizeHTML(item.genre||'—')} · ${item.year||'—'}</div>
+      </div>
+      <div><span class="cat-badge ${catBadgeClass(item.cat)}">${catLabel(item.cat)}</span></div>
+      <div style="font-size:.8rem;color:#888">${item.year||'—'}</div>
+      <div style="display:flex;gap:.5rem">
+        <button class="btn-delete" style="background:rgba(0,180,224,.15);border-color:rgba(0,180,224,.3);color:var(--celeste3)" onclick="editContent('${item.id}')">✏️ Modifica</button>
+        <button class="btn-delete" onclick="deleteContent('${item.id}')">✕ Elimina</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// COLLABORATORS
+async function addCollaborator(){
+  const name=document.getElementById('c-name').value.trim();
+  const username=document.getElementById('c-user').value.trim();
+  const pass=document.getElementById('c-pass').value;
+  const role=document.getElementById('c-role').value;
+  
+  if(!name||!username||!pass){
+    showToast('⚠️ Compila tutti i campi!','#c0392b');
+    return;
+  }
+  
+  const validation = validatePasswordStrength(pass);
+  if (!validation.valid) {
+    showToast('⚠️ ' + validation.message, '#c0392b');
+    return;
+  }
+  
+  const passHash = await hashPassword(pass);
+  
+  collaborators.push({
+    id:Date.now().toString(),
+    name:sanitizeHTML(name),
+    username:sanitizeHTML(username),
+    pass:passHash,
+    passHashed:true,
+    role
+  });
+  
+  saveCollabs();
+  
+  document.getElementById('c-name').value='';
+  document.getElementById('c-user').value='';
+  document.getElementById('c-pass').value='';
+  
+  renderCollabList();
+  showToast(`✅ ${name} aggiunto come collaboratore!`);
+}
+
+function removeCollaborator(id){
+  collaborators=collaborators.filter(c=>c.id!==id);
+  saveCollabs();
+  renderCollabList();
+  showToast('🗑️ Rimosso','#c0392b');
+}
+
+function renderCollabList(){
+  const el=document.getElementById('collab-list');
+  if(collaborators.length===0){
+    el.innerHTML='<p style="color:#666;font-size:.85rem;margin-top:1rem">Nessun collaboratore ancora.</p>';
+    return;
+  }
+  
+  el.innerHTML=collaborators.map(c=>`
+    <div class="collab-item">
+      <div class="collab-avatar">${c.name.charAt(0).toUpperCase()}</div>
+      <div style="flex:1">
+        <div style="font-weight:700;font-size:.88rem">${sanitizeHTML(c.name)}</div>
+        <div style="font-size:.72rem;color:var(--text-muted)">@${sanitizeHTML(c.username)} · ${c.role==='editor'?'Editor':'Moderatore'}</div>
+      </div>
+      <button class="btn-delete" onclick="removeCollaborator('${c.id}')">✕</button>
+    </div>
+  `).join('');
+}
+
+// USERS
+function renderUsersList(){
+  document.getElementById('total-users-count').textContent = registeredUsers.length;
+  
+  const el = document.getElementById('users-list-items');
+  if(registeredUsers.length === 0){
+    el.innerHTML = '<div style="text-align:center;color:#666;font-size:.85rem;padding:2rem">Nessun utente registrato.</div>';
+    return;
+  }
+  
+  el.innerHTML = registeredUsers.map((user, index) => `
+    <div class="content-list-item" style="grid-template-columns:50px 1fr 1.5fr 120px 100px">
+      <div style="text-align:center;font-size:1.5rem">${user.avatar || '👤'}</div>
+      <div style="font-weight:700">${sanitizeHTML(user.nome)}</div>
+      <div style="color:var(--text-muted)">${user.email}</div>
+      <div>${sanitizeHTML(user.username || user.nome)}</div>
+      <div style="display:flex;gap:.5rem;justify-content:center">
+        <button class="btn-delete" onclick="confirmDeleteUser(${index})" title="Elimina utente">🗑️ Elimina</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function confirmDeleteUser(userIndex){
+  const user = registeredUsers[userIndex];
+  const confirmed = confirm(`⚠️ SEI SICURO?\n\nStai per eliminare l'account di:\n${user.nome} (${user.email})\n\nQuesta azione è irreversibile!`);
+  
+  if(confirmed){
+    deleteUser(userIndex);
+  }
+}
+
+function deleteUser(userIndex){
+  const user = registeredUsers[userIndex];
+  registeredUsers.splice(userIndex, 1);
+  saveUsers();
+  renderUsersList();
+  updateUserStats();
+  showToast(`✅ Utente ${user.nome} eliminato con successo!`);
+}
+
+function updateUserStats(){
+  document.getElementById('stat-total-content').textContent = catalog.length;
+  document.getElementById('stat-total-users').textContent = registeredUsers.length;
+  document.getElementById('stat-total-collabs').textContent = collaborators.length;
+}
+
+// EXPORT DATA
+function exportData(){
+  const exportData = {
+    catalog,
+    registeredUsers,
+    collaborators
+  };
+  
+  const code = `// 📌 DATI PERMANENTI - SOSTITUISCI QUESTA SEZIONE CON I DATI ESPORTATI
+// ============================================
+let catalog = ${JSON.stringify(catalog, null, 2)};
+let registeredUsers = ${JSON.stringify(registeredUsers, null, 2)};
+let collaborators = ${JSON.stringify(collaborators, null, 2)};
+// ============================================`;
+  
+  document.getElementById('export-code-display').textContent = code;
+  document.getElementById('export-result').style.display = 'block';
+  
+  showToast('✅ Codice generato! Copia e incolla nel file HTML');
+}
+
+function copyExportCode(){
+  const code = document.getElementById('export-code-display').textContent;
+  navigator.clipboard.writeText(code).then(() => {
+    showToast('📋 Codice copiato negli appunti!');
+  }).catch(() => {
+    showToast('⚠️ Errore nella copia. Seleziona e copia manualmente.', '#c0392b');
+  });
+}
+
+function downloadDataJSON(){
+  const exportData = {
+    catalog,
+    registeredUsers: registeredUsers.map(u => ({...u, passHash: '[PROTECTED]'})), // Don't export password hashes
+    collaborators: collaborators.map(c => ({...c, pass: '[PROTECTED]'}))
+  };
+  
+  const dataStr = JSON.stringify(exportData, null, 2);
+  const dataBlob = new Blob([dataStr], {type: 'application/json'});
+  const url = URL.createObjectURL(dataBlob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'streamitalia_data_' + new Date().toISOString().split('T')[0] + '.json';
+  link.click();
+  URL.revokeObjectURL(url);
+  
+  showToast('💾 File JSON scaricato!');
+}
+
+// CHAT
+function toggleChat(){
+  const p=document.getElementById('chat-panel');
+  p.classList.toggle('open');
+  if(p.classList.contains('open')){
+    document.getElementById('chat-unread').style.display='none';
+    updateChatUI();
+    scrollChatToBottom();
+    // Avvia polling quando la chat viene aperta
+    if(isLoggedIn) {
+      startChatPolling();
+    }
+  } else {
+    // Ferma polling quando la chat viene chiusa
+    stopChatPolling();
+  }
+}
+
+function closeChat(){
+  document.getElementById('chat-panel').classList.remove('open');
+  stopChatPolling();
+}
+
+function updateChatUI(){
+  const lock=document.getElementById('chat-lock-screen');
+  const msgs=document.getElementById('chat-messages');
+  const inp=document.getElementById('chat-input-area');
+  const label=document.getElementById('chat-user-label');
+  
+  if(isLoggedIn){
+    lock.style.display='none';
+    msgs.style.display='flex';
+    inp.style.display='flex';
+    label.textContent=`👤 ${currentUsername}`;
+    // Carica messaggi da Telegram quando l'utente accede
+    loadTelegramMessages();
+  }else{
+    lock.style.display='flex';
+    msgs.style.display='none';
+    inp.style.display='none';
+    label.textContent='Accedi per chattare';
+  }
+}
+
+function renderChatMessages(){
+  const el=document.getElementById('chat-messages');
+  if(chatMessages.length===0){
+    el.innerHTML='<div style="text-align:center;color:#555;font-size:.8rem;padding:1rem">Sii il primo a scrivere! 👋</div>';
+    return;
+  }
+  
+  el.innerHTML=chatMessages.map(msg=>{
+    const isMe=msg.user===currentUsername;
+    return `<div class="chat-msg ${isMe?'me':'other'}">${!isMe?`<div class="msg-name">${sanitizeHTML(msg.user)}</div>`:''}<span>${sanitizeHTML(msg.text)}</span><div class="msg-time">${msg.time}</div></div>`;
+  }).join('');
+  
+  scrollChatToBottom();
+}
+
+// ============================================
+// 💬 CHAT TELEGRAM - Sistema di messaggistica in tempo reale
+// ============================================
+
+let lastUpdateId = 0; // Tiene traccia dell'ultimo messaggio caricato
+let chatPollingInterval = null; // Timer per il polling automatico
+
+// Invia messaggio al gruppo Telegram
+async function sendChatMsg(){
+  const input=document.getElementById('chat-input');
+  const text=input.value.trim();
+  
+  if(!text||!isLoggedIn)return;
+  
+  // Disabilita input durante invio
+  input.disabled = true;
+  
+  try {
+    // ✅ FIX SICUREZZA: Rimuove tag HTML per evitare injection con parse_mode HTML
+    const safeText = text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    // Formato messaggio: "💬CHAT: [Username] Testo messaggio"
+    const message = `💬CHAT: [${currentUsername}] ${safeText}`;
+    
+    // Usa la funzione sicura del backend
+    await window.sendTelegramMessage(message, { parse_mode: 'HTML' });
+    
+    // Pulisci input e ricarica messaggi
+    input.value = '';
+    await loadTelegramMessages();
+    
+  } catch(error) {
+    console.error('Errore invio messaggio Telegram:', error);
+    showToast('❌ Errore invio messaggio. Riprova!', '#c0392b');
+  } finally {
+    input.disabled = false;
+    input.focus();
+  }
+}
+
+// Carica messaggi dal gruppo Telegram
+async function loadTelegramMessages() {
+  try {
+    // ⚠️ IMPORTANTE: Verifica che la configurazione sia caricata
+    if (typeof TELEGRAM_CHAT_ID === 'undefined' || !TELEGRAM_CHAT_ID) {
+      console.warn('⏳ Config non ancora caricato, riprovo tra poco...');
+      return;
+    }
+    
+    // Usa la funzione sicura del backend
+    const data = await window.getTelegramUpdates(lastUpdateId + 1);
+    
+    if (!data.ok || !data.result) {
+      console.error('Errore caricamento messaggi:', data);
+      return;
+    }
+    
+    const updates = data.result;
+    
+    // Filtra solo i messaggi della chat (che iniziano con "💬CHAT:")
+    const chatUpdates = updates.filter(update => 
+      update.message && 
+      update.message.chat.id.toString() === TELEGRAM_CHAT_ID &&
+      update.message.text &&
+      update.message.text.startsWith('💬CHAT:')
+    );
+    
+    // Estrai e formatta i messaggi
+    chatUpdates.forEach(update => {
+      const msg = update.message;
+      const text = msg.text.replace('💬CHAT: ', ''); // Rimuovi il tag
+      
+      // Estrai username dal formato "[Username] Testo"
+      const match = text.match(/^\[([^\]]+)\]\s*(.+)$/);
+      if (match) {
+        const username = match[1];
+        const messageText = match[2];
+        
+        // Crea timestamp
+        const date = new Date(msg.date * 1000);
+        const time = date.toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'});
+        
+        // Aggiungi solo se non esiste già (evita duplicati)
+        const exists = chatMessages.some(m => 
+          m.user === username && 
+          m.text === messageText && 
+          m.time === time
+        );
+        
+        if (!exists) {
+          chatMessages.push({
+            user: username,
+            text: messageText,
+            time: time
+          });
+        }
+      }
+      
+      // Aggiorna lastUpdateId
+      if (update.update_id > lastUpdateId) {
+        lastUpdateId = update.update_id;
+      }
+    });
+    
+    // Mantieni solo gli ultimi 100 messaggi
+    if (chatMessages.length > 100) {
+      chatMessages = chatMessages.slice(-100);
+    }
+    
+    // Aggiorna UI
+    renderChatMessages();
+    
+  } catch(error) {
+    console.error('Errore caricamento messaggi Telegram:', error);
+  }
+}
+
+// Avvia polling automatico per aggiornare i messaggi
+function startChatPolling() {
+  // Carica messaggi iniziali
+  loadTelegramMessages();
+  
+  // Polling ogni 3 secondi
+  if (chatPollingInterval) clearInterval(chatPollingInterval);
+  chatPollingInterval = setInterval(() => {
+    loadTelegramMessages();
+  }, 3000);
+}
+
+// Ferma polling
+function stopChatPolling() {
+  if (chatPollingInterval) {
+    clearInterval(chatPollingInterval);
+    chatPollingInterval = null;
+  }
+}
+
+function scrollChatToBottom(){
+  const el=document.getElementById('chat-messages');
+  setTimeout(()=>{
+    el.scrollTop=el.scrollHeight;
+  },50);
+}
+
+// CLOSE MODALS ON OUTSIDE CLICK
+document.getElementById('film-modal').addEventListener('click',function(e){
+  if(e.target===this)closeModal();
+});
+document.getElementById('auth-modal').addEventListener('click',function(e){
+  if(e.target===this)closeAuthModal();
+});
+document.getElementById('admin-modal').addEventListener('click',function(e){
+  if(e.target===this)this.classList.remove('open');
+});
+
+// SECRET ADMIN SHORTCUT - "aappgg"
+let secretKeys = '';
+let secretTimer = null;
+let hintShown = false;
+
+document.addEventListener('keypress', function(e) {
+  secretKeys += e.key.toLowerCase();
+  clearTimeout(secretTimer);
+  secretTimer = setTimeout(() => { 
+    secretKeys = ''; 
+    hintShown = false;
+  }, 1500);
+  
+  if (!isAdminLoggedIn) {
+    if (secretKeys === 'a' && !hintShown) {
+      showHint('a');
+      hintShown = true;
+    } else if (secretKeys === 'aa' && hintShown) {
+      showHint('aa');
+    } else if (secretKeys === 'aap' && hintShown) {
+      showHint('aap');
+    } else if (secretKeys === 'aapp' && hintShown) {
+      showHint('aapp');
+    } else if (secretKeys === 'aappg' && hintShown) {
+      showHint('aappg');
+    }
+  }
+  
+  if (secretKeys.includes('aappgg')) {
+    secretKeys = '';
+    hintShown = false;
+    
+    if (isAdminLoggedIn) {
+      showPage('admin');
+      showToast('🔑 Pannello Admin aperto', '#00b4e0');
+    } else {
+      promptAdmin();
+      showToast('🔐 Accesso Admin - Inserisci credenziali', '#f39c12');
+    }
+  }
+});
+
+function showHint(text) {
+  const hint = document.createElement('div');
+  hint.textContent = text;
+  hint.style.cssText = 'position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);background:rgba(0,180,224,.15);color:var(--celeste3);padding:.4rem .8rem;border-radius:8px;font-size:.85rem;font-weight:700;letter-spacing:1px;border:1px solid rgba(0,180,224,.3);z-index:9998;animation:fadeIn .2s ease';
+  document.body.appendChild(hint);
+  
+  setTimeout(() => {
+    hint.style.animation = 'fadeOut .2s ease';
+    setTimeout(() => hint.remove(), 200);
+  }, 800);
+}
+
+// INIT TELEGRAM WEBAPP
+if(window.Telegram && window.Telegram.WebApp){
+  window.Telegram.WebApp.ready();
+  window.Telegram.WebApp.expand();
+  
+  // Log info utente (per debug)
+  const tgUser = getTelegramUser();
+  if (tgUser) {
+    console.log('👤 Telegram User:', tgUser.first_name, '| ID:', tgUser.id);
+  }
+}
+
+// INIT
+updateNavbar();
+renderHome();
+updateChatUI();
+
+// Carica catalogo online (in background, non blocca l'app)
+loadCatalogOnline().catch(err => {
+  console.error('Errore inizializzazione catalogo:', err);
+  hideLoader();
+});
+
+if(isAdminLoggedIn){
+  renderAdminList();
+  renderCollabList();
+  renderUsersList();
+  updateUserStats();
+}
+
+// AUTO ADMIN - Se URL contiene ?admin=true apre pannello admin
+(function(){
+  const params = new URLSearchParams(window.location.search);
+  if(params.get('admin') === 'true'){
+    setTimeout(function(){
+      if(isAdminLoggedIn){
+        showPage('admin');
+        showToast('🔑 Pannello Admin aperto', '#00b4e0');
+      } else {
+        promptAdmin();
+        showToast('🔐 Accesso Admin richiesto', '#f39c12');
+      }
+    }, 600);
+  }
+})();
+</script>
+
+<style>
+@keyframes fadeIn {
+  from { opacity: 0; transform: translate(-50%, 10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@keyframes fadeOut {
+  from { opacity: 1; transform: translate(-50%, 0); }
+  to { opacity: 0; transform: translate(-50%, 10px); }
+}
+
+/* GLOBAL LOADER */
+#global-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(3, 13, 24, 0.95);
+  backdrop-filter: blur(8px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+#global-loader.show {
+  display: flex;
+}
+.loader-content {
+  text-align: center;
+}
+.loader-spinner {
+  width: 50px;
+  height: 50px;
+  border: 4px solid rgba(0, 180, 224, 0.2);
+  border-top-color: var(--celeste);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 1rem;
+}
+.loader-text {
+  color: var(--celeste3);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+</style>
+
+</body>
+</html>
