@@ -7,7 +7,7 @@
 // ⚠️ OBBLIGATORIO: Sostituisci con il tuo URL Vercel dopo il deploy!
 // Esempio: https://streamitalia-abc123.vercel.app/api/telegram
 // ═══════════════════════════════════════════════════════════════
-const API_BASE_URL = 'https://INSERISCI-QUI-IL-TUO-URL-VERCEL.vercel.app/api/telegram';
+const API_BASE_URL = 'https://cesso-byte.vercel.app/api/telegram';
 
 if (API_BASE_URL.includes('INSERISCI-QUI')) {
   console.error('❌ ERRORE: Configura API_BASE_URL in config-frontend.js con il tuo URL Vercel!');
